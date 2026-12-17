@@ -74,7 +74,8 @@ artifact to anyone who receives its signed link while the link is valid.
 
 A [one-time secret](docs/secrets.md) has a separate encryption key. Muninn stores the encrypted
 contents without the plaintext key. Anyone with the full view link can reveal the secret once.
-An owner-created handle requires an MCP call, which needs an API key when owner login is on.
+Protect a secret handle as carefully as the full view link, even with owner login on.
+If either leaks, treat the secret as exposed. Replace the affected password or revoke the token.
 
 Upload and download URLs include tokens in their paths. Keep these URLs out of logs.
 The secret contents travel outside MCP. A successful read deletes the stored contents.

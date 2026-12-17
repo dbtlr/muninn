@@ -41,8 +41,6 @@
 
 {{HOW_THE_PHASES_DEPEND_ON_EACH_OTHER}}
 
-<!-- Replace the example start date and durations with the planned values. -->
-
 ```mermaid
 gantt
     title {{TITLE}}

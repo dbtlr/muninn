@@ -1,7 +1,8 @@
 # Deploy to Cloudflare Workers
 
-The experimental Worker uses D1 for metadata, R2 for files, and Workers Static Assets
-for the web interface. It shares the Node.js app and requires owner login.
+The experimental Worker renders pages with the same application as the Node.js server.
+It uses D1 for metadata and R2 for files. Workers Static Assets serves stylesheets, scripts,
+and icons. The Worker always requires owner login.
 
 Use **Workers Paid**. Rendering Markdown can exceed the free plan's CPU limit.
 Use a `workers.dev` address or a dedicated custom domain. The Browser Rendering controls

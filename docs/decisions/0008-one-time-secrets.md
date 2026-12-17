@@ -9,7 +9,9 @@ modified: 2026-12-17
 # ADR-0008 - One-time secrets travel through single-use URLs, never through MCP
 
 > An agent can transfer a secret without putting its contents in the conversation.
-> See [how to send and receive secrets](../secrets.md).
+> Treat handles and view links as confidential, even with owner login on.
+> See the [current security guidance](../../SECURITY.md#one-time-secrets) and
+> [how to send and receive secrets](../secrets.md).
 
 ## Context
 
