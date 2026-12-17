@@ -5,10 +5,19 @@
 Use Node.js 24 or later and pnpm 11. The [package manifest](../package.json) pins the
 pnpm version. Run commands from the repository root.
 
-If your Node.js installation includes Corepack and you need to enable pnpm, run this command.
+If you already have pnpm 11, skip to the dependency install. Otherwise, choose one setup method.
+
+If you have Corepack, enable pnpm.
 
 ```sh
 corepack enable
+```
+
+If you do not have Corepack, use npm to install the version pinned in this checkout.
+Run this command in a POSIX shell from the repository root.
+
+```sh
+npm install --global "$(node -p 'require("./package.json").packageManager.split("+")[0]')"
 ```
 
 Install the versions in the lockfile.
@@ -35,7 +44,7 @@ The defaults let it run alongside Docker. To test Cloudflare locally, follow the
 
 ## Run the built server
 
-Stop the development server first if it uses the same port. Check `.env` for Docker
+If the development server uses the same port, stop it first. Check `.env` for Docker
 settings that could change the port, public URL, or password.
 
 ```sh

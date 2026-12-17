@@ -9,8 +9,18 @@ at startup.
 
 ## Back up the default Docker volumes
 
-Use these commands for the default named volumes only. If you changed the mounts, check
-your [storage settings](configuration.md#docker-storage) first.
+Use these commands for the default named volumes only. If you use Compose or custom volumes,
+check the running container's mounts before you stop it. Substitute its actual volume names
+throughout the backup steps. Compose can add a project prefix to a volume name.
+
+Replace `muninn` with your container name. The output pairs each volume name or host path
+with its path inside the container.
+
+```sh
+docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name .Destination}}{{else}}{{println .Source .Destination}}{{end}}{{end}}' muninn
+```
+
+For host directories, follow the [bind mount instructions](#back-up-bind-mounts-or-a-direct-nodejs-server).
 Run the commands in one shell from the repository root.
 
 1. Stop Muninn.
@@ -65,6 +75,11 @@ Run the commands in one shell from the repository root.
 Keep the original volumes intact until you verify the restore. Use a compatible version
 of Muninn. If you use the example names below, confirm that no volumes have those names.
 
+> [!WARNING]
+> A backup can restore sessions, revoked API keys, and one-time secrets.
+> Block access from clients and reverse proxies before you start the restore.
+> Keep the service isolated until you [check access and data](#check-access-and-data).
+
 1. Stop Muninn.
 
    ```sh
@@ -87,30 +102,91 @@ of Muninn. If you use the example names below, confirm that no volumes have thos
      alpine tar -xzf /backup/database.tgz -C /restore
    ```
 
-4. Set the following values in `.env`. Use a fresh preview volume to avoid stale thumbnails.
+4. If you use owner login, set a new random owner password before startup.
+   With the old password, sessions that ended after the backup can work again.
+   A new password invalidates those sessions but leaves API keys valid.
+5. Select the restored volumes for [the default helper](#default-docker-helper) or
+   [Docker Compose](#docker-compose). Use a fresh preview volume in either case.
 
-   ```dotenv
-   MUNINN_FILES_MOUNT=muninn-restored-files
-   MUNINN_DATABASE_MOUNT=muninn-restored-database
-   MUNINN_THUMBS_MOUNT=muninn-restored-thumbs
-   ```
+### Default Docker helper
 
-5. Restart Muninn.
+Without `docker-compose.yaml`, set these values in `.env`.
+
+```dotenv
+MUNINN_FILES_MOUNT=muninn-restored-files
+MUNINN_DATABASE_MOUNT=muninn-restored-database
+MUNINN_THUMBS_MOUNT=muninn-restored-thumbs
+```
+
+Exported values override the file. To use all three values from `.env`, clear the
+mount settings in the shell you will use to start Muninn.
+
+```sh
+unset MUNINN_FILES_MOUNT MUNINN_DATABASE_MOUNT MUNINN_THUMBS_MOUNT
+```
+
+Continue to [Check access and data](#check-access-and-data).
+
+### Docker Compose
+
+Update the volume mappings in your existing `docker-compose.yaml`. The helper's mount
+settings have no effect unless your Compose file uses them. Adapt this example to your
+service name. Keep your other settings, including [owner login](docker.md#use-docker-compose).
+
+```yaml
+services:
+  muninn:
+    volumes:
+      - files:/app/data/files
+      - database:/app/data/database
+      - thumbs:/app/data/thumbs
+volumes:
+  files:
+    external: true
+    name: muninn-restored-files
+  database:
+    external: true
+    name: muninn-restored-database
+  thumbs:
+    name: muninn-restored-thumbs
+```
+
+The explicit names prevent Compose from adding a project prefix. With `external: true`,
+Compose requires the restored volumes to exist. It can create the new preview volume.
+
+### Check access and data
+
+For a direct Node.js server, skip the Docker commands. Check the configured paths instead.
+
+1. Start Muninn with client access still blocked.
 
    ```sh
    pnpm docker:start
    ```
 
-6. Open a known document and check its embedded files.
+2. If you use Compose, [check readiness](docker.md#use-docker-compose).
+3. Verify the running container's mounts. Replace `muninn` with your container name.
 
-Review the restored API keys and any one-time secrets. A backup can restore data that
-you deleted or revoked after the backup.
+   ```sh
+   docker inspect --format '{{range .Mounts}}{{println .Name .Destination}}{{end}}' muninn
+   ```
+
+   Check each name against the restored files, database, and new preview volume.
+   If any path uses the wrong volume, stop Muninn and correct the mapping.
+4. If you use owner login, sign in with the new password. On **API keys**, revoke any key
+   that should no longer work. If in doubt, [revoke all keys](owner-login.md#revoke-access).
+5. Check whether the backup could contain one-time secrets that someone has since read.
+   Replace any affected credentials before you reconnect clients.
+6. Open a known document and check its embedded files.
+7. Restore client access only after these checks pass.
 
 ## Back up bind mounts or a direct Node.js server
 
 Stop the service. Copy the entire database directory and the artifact files directory.
 Preserve ownership and permissions. To restore, put both copies back while the service
-is stopped. Restart with the matching settings.
+is stopped. Keep the service isolated. If login is enabled, change the owner password
+before startup. Restart with the matching paths. Follow the [access and data checks](#check-access-and-data)
+before you allow clients to connect.
 
 ## Recover from a migration
 

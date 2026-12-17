@@ -49,7 +49,10 @@ Check that the password contains at least 16 characters. For HTTP 429, wait for 
 in the `Retry-After` header. If all users share one limit behind a proxy,
 [check the client address setting](owner-login.md#configure-a-reverse-proxy).
 
-If a Worker reports HTTP 500 and names a setting, [set both Worker secrets](cloudflare.md#deploy-and-configure-the-worker).
+If the Worker returns HTTP 500, read the setting name in the response.
+For an old `ARTIFACTS_*` binding, rename it to the indicated `MUNINN_*` name or remove the
+obsolete binding. Check that [both Worker secrets](cloudflare.md#deploy-and-configure-the-worker)
+are valid. Setting them again does not remove a legacy binding.
 
 ## An image or preview is missing
 

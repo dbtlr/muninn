@@ -1,6 +1,7 @@
 # Run Muninn with Docker
 
-The [quickstart](../README.md#start-muninn-with-docker) builds a local image and starts
+If the repository root contains `docker-compose.yaml`, [follow the Compose instructions](#use-docker-compose).
+Otherwise, the [quickstart](../README.md#start-muninn-with-docker) builds a local image and starts
 a container named `muninn`. The helper publishes the port on `127.0.0.1`.
 It uses three named volumes and needs no configuration file.
 
@@ -8,7 +9,8 @@ If you have an older **Artifacts** installation, [migrate it first](#upgrade-fro
 
 ## Change the settings
 
-Run all commands from the repository root. If you have no `.env` file yet, copy the example.
+These steps use the default helper without Compose. Run commands from the repository root.
+If you have no `.env` file yet, copy the example.
 
 ```sh
 cp .env.example .env
@@ -28,7 +30,7 @@ pnpm docker:check
 pnpm docker:start
 ```
 
-The helper builds `muninn:local` and waits for a healthy container.
+Without Compose, the helper builds `muninn:local` and waits for a healthy container.
 With the example above, open <http://localhost:5050>.
 
 ## Check the service
@@ -72,16 +74,42 @@ restore the matching backup first. A container rollback cannot undo a database m
 
 ## Use Docker Compose
 
-If `docker-compose.yaml` exists in the repository root, the helper uses Docker Compose v2.
-The file stays out of Git. Your Compose file controls ports, volumes, and environment variables.
-Check that it preserves your data and limits network access.
+If `docker-compose.yaml` exists in the repository root, the helper uses Docker Compose.
+Use Compose v2 or later. Your local file controls ports, volumes, and environment variables.
+Keep the service private while you check its settings.
 
-The start command builds and starts the services in the background. The stop command
-takes the Compose project down. Check readiness with Compose.
+Compose reads `.env` to fill in values in the YAML file. A setting in `.env` alone
+does not reach the container. To enable owner login, add these entries to your existing
+service. Replace `muninn` with your service name. Keep the values in your protected environment.
+
+```yaml
+services:
+  muninn:
+    environment:
+      MUNINN_OWNER_PASSWORD: "${MUNINN_OWNER_PASSWORD:?Set the owner password}"
+      MUNINN_PUBLIC_BASE_URL: "${MUNINN_PUBLIC_BASE_URL:?Set the public URL}"
+```
+
+This example requires both values. Check the file without printing the resolved settings.
+
+```sh
+docker compose --file docker-compose.yaml config --quiet
+pnpm docker:start
+```
+
+Compose starts services in the background. The command can return before Muninn is healthy.
+Check the status and wait for the health check to pass.
 
 ```sh
 docker compose --file docker-compose.yaml ps
 ```
+
+If you enabled login, open the gallery in a private window. Verify that you see the login
+form before allowing other clients to connect. The [owner login guide](owner-login.md)
+explains how to create API keys.
+
+The stop command takes the Compose project down. For a restore,
+[map the restored volumes in Compose](backups.md#docker-compose).
 
 ## Upgrade from Artifacts
 

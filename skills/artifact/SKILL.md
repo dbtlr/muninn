@@ -17,8 +17,11 @@ a tool argument, or a transcript. A handle is the input to `claim_secret`.
 1. Call `list_collections` to find existing groups.
 2. Call `list_artifacts` with the known `project` or `collection`. Results list the newest files first.
 3. If an existing artifact meets the request, return its `url`.
-4. For a revision, call `get_artifact` with the latest ID and `includeContent: true`.
-   Edit that version and publish the complete result as a new artifact.
+4. For a revision, use the ID from the requested link if available. Otherwise, match the
+   document by title or filename and check its media type. Choose the newest matching version.
+   The newest file in the collection might be an image or a different proposal.
+5. Call `get_artifact` with that ID and `includeContent: true`.
+6. Edit that version and publish the complete result as a new artifact.
 
 Each artifact is immutable. To compare options, publish one artifact per option in the same
 collection. Earlier links continue to open earlier versions.

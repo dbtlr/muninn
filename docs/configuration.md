@@ -1,6 +1,8 @@
 # Configuration reference
 
-Docker reads `.env`. The Node.js development server reads `.env.development`.
+The default Docker helper reads `.env`. With [Docker Compose](docker.md#use-docker-compose),
+the service definition controls which settings reach the container.
+The Node.js development server reads `.env.development`.
 The built Node.js start script reads `.env` with direct Node.js defaults.
 Existing environment variables take precedence over file values.
 
@@ -21,7 +23,8 @@ Its origin also affects form submissions. HTTPS enables the `Secure` flag on the
 
 ## Docker storage
 
-Each setting takes a unique volume name or an absolute path to an existing directory on the host.
+These defaults apply without Compose. Each setting takes a unique volume name or an
+absolute path to an existing directory on the host.
 The helper rejects commas. The container user `node` (UID 1000) needs write access to each bind mount.
 The helper checks access before it replaces a container.
 

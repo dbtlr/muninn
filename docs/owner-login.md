@@ -7,17 +7,20 @@ Before you allow remote access, configure HTTPS and read the [security policy](.
 
 1. Generate a long, random password with at least 16 characters.
 2. Set `MUNINN_OWNER_PASSWORD` in the server environment. For Docker, you can use the ignored
-   `.env` file. Restrict access to the file. The helper passes the password to Docker by name.
+   `.env` file. Restrict access to the file. Without Compose, the helper passes the password
+   to Docker by name.
 3. Set `MUNINN_PUBLIC_BASE_URL` to the address your browser uses, including `https://` for remote
    access. This setting does not configure TLS. Terminate HTTPS at your proxy.
-4. Restart the service. For Docker, run the following command.
+4. If you use `docker-compose.yaml`, [forward both settings to the service](docker.md#use-docker-compose).
+   Skip the next step if you already restarted it there.
+5. Restart the service. For Docker, run the following command.
 
    ```sh
    pnpm docker:start
    ```
 
-5. Open the gallery in a private window. Check that Muninn asks you to log in.
-6. Log in with your password.
+6. Open the gallery in a private window. Check that Muninn asks you to log in.
+7. Log in with your password.
 
 A blank or short password stops startup. If you unset the variable on Node.js, the server
 runs without login. On [Cloudflare Workers](cloudflare.md), the password is mandatory.

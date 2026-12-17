@@ -24,7 +24,6 @@ For a password or token, use a [one-time secret](docs/secrets.md).
 ## Start Muninn with Docker
 
 You need Git, Node.js 24 or later, pnpm 11, and a running Docker daemon.
-If you need pnpm, see [Install dependencies](docs/development.md#install-dependencies).
 
 Clone the repository. If you already have a checkout, open its root directory instead.
 
@@ -33,6 +32,7 @@ git clone https://github.com/dbtlr/muninn.git
 cd muninn
 ```
 
+If you need pnpm, [set it up from this checkout](docs/development.md#install-dependencies).
 Install the dependencies. Check Docker before you start the server.
 
 ```sh
