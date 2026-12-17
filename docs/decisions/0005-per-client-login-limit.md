@@ -4,9 +4,12 @@ title: ADR-0005 - Login attempts are limited per client address, under a total c
 description: With owner auth on, failed logins are counted per client address, read from a proxy header only when the operator names one, with a higher total limit as a backstop; a password shorter than 16 characters stops startup.
 status: accepted
 created: 2026-09-29
-modified: 2026-10-13
+modified: 2026-12-17
 ---
 # ADR-0005 - Login attempts are limited per client address, under a total ceiling
+
+> Muninn limits login attempts by client address and across the whole server.
+> See [how to count clients behind a proxy](../owner-login.md#configure-a-reverse-proxy).
 
 ## Context
 

@@ -4,9 +4,12 @@ title: ADR-0003 - HTML artifacts load embedded artifacts through URLs signed at 
 description: An HTML artifact's /a/:id references, and a Markdown rendering's, are found once when stored, and with owner auth on each view replaces them with fresh signed URLs.
 status: accepted
 created: 2026-09-29
-modified: 2026-10-13
+modified: 2026-12-17
 ---
 # ADR-0003 - HTML artifacts load embedded artifacts through URLs signed at view time
+
+> A browser may load an image long after it opens the page. Muninn signs the image URL
+> when it serves the document. See [which links qualify](../rendering.md#embedded-files-with-owner-login).
 
 ## Context
 

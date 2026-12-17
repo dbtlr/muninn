@@ -1,0 +1,78 @@
+# How Muninn displays artifacts
+
+Each artifact has a page at `/a/:id`. The page you open and the preview in the gallery
+can look different. For example, an interactive chart can work in the browser while its
+preview shows only the chart title.
+
+## Markdown and plain text
+
+Muninn converts Markdown to HTML when you publish it. It escapes raw HTML.
+Your browser highlights code and draws Mermaid diagrams. Give each fenced code block
+a language such as `sh` or `ts`. Use `mermaid` for a diagram.
+
+Muninn displays plain text with its original spacing and line breaks.
+
+## HTML
+
+An HTML artifact runs in a browser sandbox. Its scripts can run, but the browser gives
+the page a separate, opaque origin. Its requests can carry `Origin: null`.
+
+| Feature | Behavior in an HTML artifact |
+| --- | --- |
+| Scripts and dialogs | Classic scripts, `alert()`, `confirm()`, and `prompt()` work. |
+| New windows | `target="_blank"` and `window.open()` open a page outside the original sandbox. Each HTML artifact gets its own sandbox. |
+| Storage and forms | Scripts cannot use cookies, local storage, session storage, or IndexedDB. Forms cannot submit. |
+| External assets | Images, stylesheets, and classic scripts can load by URL. A module or `crossorigin` request needs a host that permits cross-origin access. |
+| Muninn routes | Scripts cannot read other Muninn responses. Requests from the sandbox cannot use `/mcp`. |
+| Nested frames | Frames inherit the sandbox. A framed Markdown page lacks syntax highlighting and Mermaid diagrams. |
+
+A script can still send data to another site. Review third-party code before you publish it.
+See the [sandbox decision](decisions/0006-html-artifact-sandbox.md) for the browser policy.
+
+## Images and PDFs
+
+Muninn serves these files inline with their media type and filename. It supports cache
+revalidation and disables content sniffing. SVG files have an additional content security policy.
+A PDF cannot display inside a sandboxed frame, `embed`, or `object`.
+[Link to the PDF](publish.md#include-an-image-or-pdf) so the reader can open it directly.
+
+## Embedded files with owner login
+
+A sandboxed page cannot rely on your session cookie to load images. When you publish a page,
+Muninn records up to 1,000 references to local artifacts. Each view gets signed URLs for
+those references. A signed URL reads one artifact for 10 to 15 minutes.
+
+- A URL must start with `/a/` or the configured public base URL followed by `/a/`.
+  It can include a fragment. A query string prevents signing.
+- Muninn checks `src`, `srcset`, `poster`, and `href` on `img`, `source`, `iframe`, `video`,
+  `audio`, and `link` elements. This includes images in the rendered Markdown.
+- Scripts that build URLs and CSS `url()` references receive no signature.
+  Ordinary links still open through the reader's session.
+
+Views in the same five-minute interval reuse signed URLs. A page opened with a signed
+URL also gets signed links for its embedded files.
+[Scripts in the page can read these links](../SECURITY.md#signed-artifact-links).
+
+## Gallery previews
+
+On Node.js, a queue processes one preview at a time. The gallery shows a placeholder
+until the JPEG is ready. PDFs keep their placeholder.
+If Chromium is missing, the server logs a notice and still serves artifacts.
+
+```mermaid
+flowchart TD
+    A["Artifact page with scripts off"] --> B{"Markdown with diagrams?"}
+    B -->|No| E["Capture a JPEG"]
+    B -->|Yes| C["Send diagram text to a separate offline browser"]
+    C --> D["Place the rendered diagrams on the page"]
+    D --> E
+    E --> F["Show the preview in the gallery"]
+```
+
+The first browser loads only permitted resources from Muninn. It maps public artifact URLs
+back to the local server. It blocks `/mcp` and external resources. The capture has a 15-second
+deadline. The [separate browser](decisions/0010-thumbnail-mermaid-renderer.md) runs only
+the Mermaid bundle. It has no network access.
+
+The server queues missing previews again at startup. The [Cloudflare Worker](cloudflare.md)
+can display stored previews but does not yet generate them.

@@ -4,9 +4,12 @@ title: ADR-0007 - The product is named Muninn, and the old variable prefix stops
 description: The product is renamed from Artifacts to Muninn, and its variables from ARTIFACTS_* to MUNINN_* with no aliases. Any ARTIFACTS_* variable stops startup. An artifact keeps its name, as do its links and storage names.
 status: accepted
 created: 2026-10-13
-modified: 2026-10-13
+modified: 2026-12-17
 ---
 # ADR-0007 - The product is named Muninn, and the old variable prefix stops startup
+
+> Old variable names could silently disable login. Muninn stops startup instead.
+> See [how to upgrade from Artifacts](../docker.md#upgrade-from-artifacts).
 
 ## Context
 

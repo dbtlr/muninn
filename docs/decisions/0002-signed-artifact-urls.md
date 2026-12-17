@@ -4,9 +4,13 @@ title: ADR-0002 - Short-lived signed URLs read one artifact without a session
 description: With owner auth on, a URL signed by the server reads one artifact for 60 seconds without a session. The thumbnail renderer gets a fresh one for every render.
 status: accepted
 created: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-17
 ---
 # ADR-0002 - Short-lived signed URLs read one artifact without a session
+
+> A preview needs to read one artifact for a few seconds. A signed URL grants that access.
+> [Hourly signing keys](0004-hourly-url-signing-keys.md) replaced the original process key.
+> See [current link lifetimes](../../SECURITY.md#signed-artifact-links).
 
 ## Context
 

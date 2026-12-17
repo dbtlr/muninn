@@ -2,57 +2,54 @@
 
 {{ONE_LINE_SUMMARY}}
 
-**Project:** {{PROJECT}} · **Status:** {{Draft | In Progress | Done}} · **Updated:** {{DATE}}
+| Project | Status | Updated |
+| --- | --- | --- |
+| {{PROJECT}} | {{STATUS}} | {{DATE}} |
 
-## Overview
+## Goal
 
-{{CONTEXT_WHY_THIS_WORK_EXISTS_AND_WHAT_DONE_LOOKS_LIKE}}
+{{WHO_BENEFITS_AND_HOW_WE_MEASURE_SUCCESS}}
 
 ## Phase 1 — {{PHASE_1_NAME}}
 
-**Goal:** {{WHAT_THIS_PHASE_ACHIEVES}}
+{{PHASE_1_GOAL}}
 
 ### Tasks
 
-- [ ] {{TASK_1}}
-- [ ] {{TASK_2}}
-- [ ] {{TASK_3}}
+- [ ] {{FIRST_TASK}}
+- [ ] {{SECOND_TASK}}
 
-### Acceptance Criteria
+### Acceptance criteria
 
-- {{CRITERION_1}}
-- {{CRITERION_2}}
+- {{FIRST_OBSERVABLE_RESULT}}
+- {{SECOND_OBSERVABLE_RESULT}}
 
 ## Phase 2 — {{PHASE_2_NAME}}
 
-**Goal:** {{WHAT_THIS_PHASE_ACHIEVES}}
+{{PHASE_2_GOAL}}
 
 ### Tasks
 
-- [ ] {{TASK_1}}
-- [ ] {{TASK_2}}
+- [ ] {{THIRD_TASK}}
+- [ ] {{FOURTH_TASK}}
 
-### Acceptance Criteria
+### Acceptance criteria
 
-- {{CRITERION_1}}
+- {{THIRD_OBSERVABLE_RESULT}}
 
-<!-- Add more phases by copying a Phase section. Delete this comment and any phase you don't need. -->
+## Timeline
 
-## Open Questions
-
-- {{QUESTION_1}}
-- {{QUESTION_2}}
-
-## Timeline (optional)
-
-Delete this section if a visual timeline doesn't add clarity over the phase list above.
+{{HOW_THE_PHASES_DEPEND_ON_EACH_OTHER}}
 
 ```mermaid
 gantt
     title {{TITLE}}
-    dateFormat  YYYY-MM-DD
-    section {{PHASE_1_NAME}}
-    {{TASK_1}} :a1, {{START_DATE}}, {{DURATION_DAYS}}d
-    section {{PHASE_2_NAME}}
-    {{TASK_1}} :a2, after a1, {{DURATION_DAYS}}d
+    dateFormat YYYY-MM-DD
+    {{PHASE_1_NAME}} :a1, 2026-01-05, 5d
+    {{PHASE_2_NAME}} :a2, after a1, 3d
 ```
+
+## Open questions
+
+- {{QUESTION_1}}
+- {{QUESTION_2}}

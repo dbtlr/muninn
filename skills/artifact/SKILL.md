@@ -1,153 +1,98 @@
 ---
 name: artifact
-description: Share documents, images, and PDFs with a human as persistent links via the Muninn MCP server, and pass one-time secrets to and from the owner. Use when the user asks to publish or share an artifact, document, diagram, generated image, or PDF with a link, to send them a token, password, or key file, or gives you a `sec_` secret handle.
+description: Publish documents, diagrams, images, and PDFs as persistent links with Muninn MCP. Use this skill to share files, send the owner a one-time secret, or receive a secret through a `sec_` handle.
 ---
 
-# Artifact — Share Documents and Files via Persistent Links
+# Share files with Muninn
 
-Publish a document or file to the Muninn server and hand back the returned URL. Artifacts are immutable: once published, an artifact never changes. A revision or variation is a new artifact in the same collection, so every earlier version keeps its own working link.
+Use the registered Muninn MCP server to publish files and return their links.
+The operator installs this skill and registers the server in the client before use.
 
-## Why This Skill Exists
+For a password, token, key file, or `sec_` handle, follow
+[Exchange one-time secrets](references/secrets.md). Never put a secret in an artifact,
+a tool argument, or a transcript. A handle is the input to `claim_secret`.
 
-Documents produced mid-task — a plan, a design doc, a status update, a diagram — are easiest to review as a rendered page with a link, especially when working with the user remotely. Muninn gives every such document a stable URL; this skill teaches the decisions an agent has to make before writing one: which collection it belongs to, and which template and metadata to use.
+## Find related work
 
-## Core Workflow
+1. Call `list_collections` to find existing groups.
+2. Call `list_artifacts` with the known `project` or `collection`. Results list the newest files first.
+3. If an existing artifact meets the request, return its `url`.
+4. For a revision, use the ID from the requested link if available. Otherwise, match the
+   document by title or filename and check its media type. Choose the newest matching version.
+   The newest file in the collection might be an image or a different proposal.
+5. Call `get_artifact` with that ID and `includeContent: true`.
+6. Edit that version and publish the complete result as a new artifact.
 
-### Step 1: Look for an existing artifact or collection first
+Each artifact is immutable. To compare options, publish one artifact per option in the same
+collection. Earlier links continue to open earlier versions.
 
-Before creating anything, call `list_collections` and `list_artifacts` (pass `project` if you know it) to find earlier versions of the same document or file.
+## Choose the metadata
 
-- **A revision is a new artifact.** There is no update. To revise a plan, status report, or design doc, publish the full new version with `add_artifact` and give it the same `collection` as the earlier versions. Share the new link; the old links keep showing the old versions.
-- **Start from the latest version when editing.** Call `get_artifact` with `includeContent: true` on the newest artifact in the collection, edit the result, and publish the complete document as a new artifact.
-- **Offer variations side by side.** When the user should choose between alternatives, publish one artifact per variation in one collection.
-- **Do not republish unchanged content.** If an existing artifact already says what the user needs, share its link.
-
-### Step 2: Choose metadata
-
-- **title** — short and human-scannable; it's what shows up in list views. ("Q3 Migration Plan", not "Plan for migrating the thing we discussed.")
-- **project** — a stable string per repo or initiative, reused across every artifact in that body of work (matches what `list_artifacts` filters on in Step 1). Pick it once and keep it consistent so Step 1 keeps finding the right artifacts.
-- **description** — one line, written for the list view, not the document body.
-- **collection** — shared metadata for related independent artifacts. Set one on any document that may be revised later, because an artifact cannot be moved into a collection after it is published. Reuse one value for a document, its revisions, and its images so another agent can rediscover the set. A collection does not own its members.
-
-### Step 3: Choose a media type and payload
-
-- **`text/markdown`** (document default) — plans, design docs, reports, diagrams, and notes. Send UTF-8 text as `content`.
-- **`text/html`** — bespoke layouts that Markdown cannot express. HTML is served as-is in a CSP sandbox: scripts, `target="_blank"` links, `window.open()`, and `alert()`, `confirm()`, and `prompt()` dialogs work, but `localStorage`, cookies, forms, embedded PDFs, and `type="module"` scripts from this server do not. Send it as `content`.
-- **`text/plain`** — logs and raw output. Send it as `content`.
-- **PNG, JPEG, GIF, WebP, SVG, or PDF** — use canonical `mediaType`, a safe `filename` whose extension agrees with it, and canonical base64 in `contentBase64`. The decoded limit is 10 MiB; binary files must not be empty and their signatures are validated.
-
-Current guidance uses `mediaType`. The legacy `type` field exists only for text-client compatibility.
-Never put binary bytes in `content`. If a shell fallback is unavoidable, base64-encode the file bytes
-explicitly; do not read them as text. Base64 consumes agent context, so resize or compress generated
-images before upload and request binary content only when it is needed.
-
-### Step 4: For documents, pick a template and write it
-
-Reference the template file directly rather than retyping it from memory — each is short and already structured for the renderer (headings for TOC, fenced code blocks with a language tag, mermaid where it fits). Read the template, replace every `{{TOKEN}}` placeholder, delete sections that don't apply, and pass the result as `content` to `add_artifact`.
-
-| Template | Use for |
+| Field | What to send |
 | --- | --- |
-| `templates/phased-plan.md` | Multi-phase work with tasks, acceptance criteria, and open questions |
-| `templates/design-doc.md` | A decision with options considered, trade-offs, and consequences (ADR-style) |
-| `templates/status-report.md` | A point-in-time update: shipped, in flight, blocked, next |
-| `templates/diagram-doc.md` | A document that's primarily a mermaid diagram (architecture, sequence, flow) with light scaffolding |
+| `title` | A short title for the gallery, such as “Q3 migration plan” |
+| `project` | The same project name for all work in this repository or initiative |
+| `description` | One line that helps the reader identify the file |
+| `collection` | An optional name shared by the document, its revisions, and related files |
 
-None of these are mandatory — write plain markdown when a document doesn't fit any of them. They exist to save the boilerplate of getting headings and mermaid fences right for a document type that recurs often.
+Choose a collection before publication. You cannot add an existing artifact to one later.
 
-### Step 5: For embeds, create the file first
+## Choose the format
 
-Create each image or PDF before the containing document, then use the absolute `url` returned by
-`add_artifact`. Do not reconstruct the hostname. Embed images; link to PDFs with `<a href>` or a
-Markdown link, because an HTML document's sandbox stops an embedded PDF from displaying.
+Use `mediaType` for new calls. The legacy `type` field works only for text.
+Each artifact can contain up to 10 MiB after decoding.
 
-In HTML, put the URL directly in the `src` or `srcset` attribute, without a query. When the server
-requires a login, it signs only those URLs so they load. URLs that scripts build, and CSS `url()`,
-do not load.
+- For documents, send UTF-8 text in `content`. Choose `text/markdown` for most documents,
+  `text/plain` for raw output, or `text/html` for custom layouts.
+- For images and PDFs, send canonical base64 in `contentBase64`. Include a safe `filename`
+  with a matching extension. Use `image/png`, `image/jpeg`, `image/gif`, `image/webp`,
+  `image/svg+xml`, or `application/pdf`. The bytes must match the format.
+- For a large HTML page, [publish from a file](references/large-pages.md) to keep the
+  document out of the tool call.
 
-```html
-<img src="https://artifacts.example/a/returned-id" alt="Descriptive alternative text">
-```
+Never read binary files as text. Encode the original bytes. If necessary, resize or compress
+large images first. JSON and base64 count toward the 16 MiB HTTP request limit.
+
+## Write a document
+
+Read the relevant template. Replace all `{{TOKEN}}` placeholders and remove unused sections.
+For a timeline, replace the sample date and durations. Remove the timeline if it adds no detail.
+If no template fits, use plain Markdown.
+
+| Template | Purpose |
+| --- | --- |
+| [Phased plan](templates/phased-plan.md) | Tasks, acceptance criteria, and a timeline |
+| [Design decision](templates/design-doc.md) | Options, trade-offs, and consequences |
+| [Status report](templates/status-report.md) | Progress, blockers, and next steps |
+| [Diagram](templates/diagram-doc.md) | A flow or interaction with a short explanation |
+
+Use a language tag for each code block. Muninn highlights supported languages and renders
+`mermaid` diagrams in the browser. Two or more Markdown headings produce a table of contents.
+
+HTML runs in a sandbox. Scripts, new windows, and dialogs work. Storage, cookies, form
+submissions, and module scripts from Muninn do not. Check any third-party code before use.
+
+## Include a file
+
+Publish the file first. Use the exact `url` from `add_artifact`. Give the document and
+file the same collection. Link to PDFs because the HTML sandbox blocks embedded PDFs.
 
 ```md
-![Descriptive alternative text](https://artifacts.example/a/returned-id)
+![Trail map](https://muninn.example.com/a/Abc123DEfg)
 ```
 
-Give the file and document the same collection for rediscovery. Files remain independent artifacts:
-deleting an embedded file breaks the embed, and deleting the document does not delete its files.
-To replace an embedded image, add the new image, then publish a new version of the document that
-embeds the new URL. The earlier document keeps showing the earlier image.
-
-### Step 6: Share the link
-
-`add_artifact` returns the artifact's `id` and resolved `url`. Hand the `url` to the user directly rather than the id alone.
-
-## Publishing a Large Page
-
-For an HTML page over about 20 KB, upload it from a script instead of passing it as `content` in the tool call: every byte of a tool call's arguments stays in the conversation context. Write the page to a file, then send one `tools/call` request to the server's `/mcp` URL. The endpoint is stateless and answers with plain JSON, so there is no `initialize` step, session header, or event stream:
-
-```bash
-set -o pipefail
-jq -n --rawfile content page.html \
-  '{jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: "add_artifact", arguments: {
-     title: "Q3 Migration Plan", description: "Phases, owners, and open questions",
-     project: "my-project", mediaType: "text/html", content: $content}}}' |
-curl -sS "$MUNINN_MCP_URL" \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -H @<(printf '%s\n' "${MUNINN_API_KEY:+Authorization: Bearer $MUNINN_API_KEY}") \
-  --data-binary @- |
-jq -Rrs '. as $body | (try fromjson catch error($body)) |
-         if .error then error(.error.message)
-         elif .result.isError then error(.result.content[0].text)
-         else .result.content[0].text | fromjson | .url end'
+```html
+<img src="https://muninn.example.com/a/Abc123DEfg" alt="Trail map">
 ```
 
-Set `MUNINN_MCP_URL` to the `/mcp` URL your MCP client uses. When the server requires a login, set `MUNINN_API_KEY` to the API key your client sends; without it the request fails with 401. Add `collection` to the arguments as Step 2 describes. The command prints the artifact's URL, or prints the server's error and exits non-zero. The key is read from a process substitution, so it never appears in the process list. The 10 MiB artifact limit still applies.
+For HTML images, put the URL in `src` or `srcset` without a query. With login on,
+Muninn signs these URLs. It cannot sign URLs built by scripts or CSS.
 
-## Sending a Secret to the Owner
+To replace an image, publish a new image. Then publish a new document with the new URL.
+Deleting an image breaks every document that uses it. Deleting a document leaves its images intact.
 
-Use this when the owner needs a token, password, or key file that you hold or can produce. The secret must never enter your transcript: do not pass it to any tool, and never print, echo, or log it.
+## Return the link
 
-1. Call `create_secret_upload` with a `label` that says what the secret is. Add `filename` for a file, and `ttlSeconds` to change how long it waits unread (default 24 hours).
-2. Pipe the secret straight into the returned `uploadUrl`:
-
-   ```bash
-   <command that prints the secret> | curl -fsS --data-binary @- "$uploadUrl"
-   ```
-
-   The secret is stored exactly as piped, so prefer a command that adds no trailing newline, such as `printf %s "$TOKEN"` rather than `echo`. For a file, use `curl -fsS --data-binary @path/to/file "$uploadUrl"`. The upload URL works once and expires after 15 minutes.
-3. The command prints only a view link. Give that link to the owner; it reveals the secret once. If it prints no link, the upload failed: call `create_secret_upload` again. Do not inspect or echo the input.
-4. To see whether the owner has read it, call `secret_status` with the link or its id.
-
-## Receiving a Secret from the Owner
-
-Use this when the owner gives you a handle, `sec_<id>.<key>`, for a secret they created in Muninn. The secret must never enter your transcript: never print, echo, or `cat` it, never pass it to a tool, and never write it to a file you then read.
-
-1. Call `claim_secret` with the handle. It returns a single-use `downloadUrl` that works once, within 5 minutes.
-2. Pipe the download straight into the command that needs the secret:
-
-   ```bash
-   curl -fsS -X POST "$downloadUrl" | <command that consumes it>
-   ```
-
-   For example, `curl -fsS -X POST "$downloadUrl" | gh auth login --with-token`. The download deletes the secret from Muninn.
-3. If the pipe fails, do not retry the download or inspect its output: ask the owner for a new secret. If `claim_secret` reports that no secret can be claimed, the handle is unknown, used up, expired, mistyped, or claimed too many times in the last few minutes: ask the owner for a new one.
-
-## Important Behaviors
-
-- **Artifacts cannot be edited.** There is no update or patch operation. Every version is a complete document published with `add_artifact`.
-- **Mermaid fences render client-side** — a ```` ```mermaid ```` fenced block is enough; no extra setup.
-- **Code blocks should declare a language** (` ```ts `, ` ```bash `, etc.) so they get syntax highlighting instead of a plain-text fallback.
-- **The TOC only appears once a document has two or more headings** — a single-heading document (or one relying only on prose) won't get one, which is fine for short documents but worth knowing if you expect a nav.
-- **Don't invent a new `project` string per artifact.** Reusing the same one is what makes Step 1's `list_artifacts` filter useful later, for you or another agent.
-- **Discovery is metadata-only by default.** `add_artifact`, `list_artifacts`, and ordinary `get_artifact` do not echo binary base64. Pass `includeContent: true` only for explicit retrieval; binary content is returned as `contentBase64` and text as `content`.
-- **An oversized request may fail before the tool runs.** The HTTP request-body guard can reject base64 plus JSON overhead before an MCP error result is produced.
-
-## Setup (operator step, not agent-facing)
-
-This skill assumes:
-
-1. The Muninn MCP server is registered in the agent client using the deployment's `/mcp` URL.
-2. This skill directory is installed in the client-specific personal skills directory.
-
-Neither step is something the agent does mid-task — both are one-time environment setup performed by the person operating the agent.
+Call `add_artifact` with the metadata and content. Return the resolved `url` from the result.
+Add and list results contain metadata only. To retrieve a file, set `includeContent: true`
+on `get_artifact`. The result contains `content` for text or `contentBase64` for a binary file.

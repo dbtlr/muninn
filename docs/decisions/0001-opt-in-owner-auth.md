@@ -4,9 +4,14 @@ title: ADR-0001 - Opt-in owner auth revises the no-auth boundary
 description: Setting MUNINN_OWNER_PASSWORD turns on a single-owner password login with database sessions. Without it, Muninn has no authentication and stays a trusted-network tool.
 status: accepted
 created: 2026-09-29
-modified: 2026-10-13
+modified: 2026-12-17
 ---
 # ADR-0001 - Opt-in owner auth revises the no-auth boundary
+
+> On Node.js, the owner can enable login with one password. Later decisions cover
+> [signed reads](0002-signed-artifact-urls.md), [login limits](0005-per-client-login-limit.md),
+> [secret links](0008-one-time-secrets.md), and the [Worker requirement](0009-cloudflare-workers-profile.md).
+> See [current access rules](../../SECURITY.md#access-with-owner-login).
 
 ## Context
 
