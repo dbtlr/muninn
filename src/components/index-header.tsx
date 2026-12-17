@@ -26,7 +26,7 @@ const count = 'ml-1.5 text-xs text-raven-meta tabular-nums dark:text-raven-night
 const kindLink = `${target} ${focusRing} text-raven-body hover:text-raven-ink dark:text-raven-night-body dark:hover:text-raven-title`;
 // The active filter is violet and underlined, with the underline at the same
 // place under the label at every target height.
-const kindLinkOn = `${target} ${focusRing} relative font-semibold text-raven-link after:absolute after:inset-x-0 after:bottom-px after:h-0.5 after:bg-current dark:text-raven-violet`;
+const kindLinkOn = `${target} ${focusRing} relative font-semibold text-raven-link after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:bg-current sm:after:bottom-px dark:text-raven-violet`;
 const action = `${target} ${focusRing} text-raven-meta hover:text-raven-ink dark:text-raven-night-meta dark:hover:text-raven-title`;
 // The filters and the actions stack below 881px and split onto their own
 // rows on phones.

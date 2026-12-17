@@ -25,13 +25,15 @@ type GalleryProps = { artifacts: Artifact[]; emptyMessage: string };
 // white loses its glare, and the card comes to full strength on hover.
 export const ArtifactGallery: FC<GalleryProps> = ({ artifacts, emptyMessage }) => {
   if (artifacts.length === 0) {
-    return <p class="mt-8 text-raven-body dark:text-raven-night-body">{emptyMessage}</p>;
+    return (
+      <p class="mt-8 wrap-anywhere text-raven-body dark:text-raven-night-body">{emptyMessage}</p>
+    );
   }
 
   return (
     <ul class="grid grid-cols-1 gap-x-9 gap-y-12 py-6 sm:grid-cols-2 lg:grid-cols-3">
       {artifacts.map((artifact) => (
-        <li key={artifact.id} class="group">
+        <li key={artifact.id} class="group wrap-anywhere">
           <a href={`/a/${artifact.id}`} class={`block ${focusRing}`}>
             <span class="block overflow-hidden rounded-md border border-raven-rule bg-raven-frame dark:border-raven-night-rule dark:bg-raven-night-frame">
               <img
