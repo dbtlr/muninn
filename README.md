@@ -1,14 +1,17 @@
-# Muninn
+# ![Muninn — A link for every draft.](docs/muninn-banner.svg)
 
 [![CI](https://github.com/dbtlr/muninn/actions/workflows/verify.yml/badge.svg)](https://github.com/dbtlr/muninn/actions/workflows/verify.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Muninn gives files from your AI agent a stable link. Use it to review a design, read a report,
-or compare revisions in a browser. You host the server and keep the files.
+**Muninn is a self-hosted gallery for the files your AI agents create.**
 
-Your agent publishes each file as an **artifact** through the Model Context Protocol (MCP).
-You can filter the gallery by project. Each revision gets its own link, so you can still open
-the earlier version.
+Your agent sends you a link to a homepage sketch. Three drafts later, you want
+[the one with the water tower](https://dbtlr.com/projects/muninn/). The original link
+still opens that sketch.
+
+Your agent publishes files through the Model Context Protocol (MCP).
+Muninn saves each draft as a separate **artifact** with its own link.
+Filter the gallery by project to see the drafts together.
 
 Muninn accepts Markdown, HTML, plain text, images, and PDFs up to 10 MiB each.
 For a password or token, use a [one-time secret](docs/secrets.md).
@@ -53,6 +56,14 @@ Then give your agent this request.
 > Put “Hello from Muninn” in the note. Send me the link.
 
 Open the link to read the note. Refresh the gallery to find **First note** under **Demo**.
+
+Ask your agent for a revision.
+
+> Publish a revision in “Demo” as a new Markdown note called “Second note”.
+> Use the text “Hello again”. Send me the new link.
+
+Open both links. The first still says “Hello from Muninn”. The second says “Hello again”.
+
 You can also [publish a note with curl](docs/publish.md#publish-a-note-with-curl).
 
 To stop the server, run the following command. Docker keeps your files and database.
