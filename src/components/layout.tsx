@@ -34,7 +34,11 @@ export const Layout: FC<LayoutProps> = ({ title, wide = false, children }) => (
       <link rel="stylesheet" href={STYLESHEET_HREF} />
     </head>
     <body class={`min-h-screen antialiased ${wide ? galleryPalette : readingPalette}`}>
-      <div class={wide ? 'mx-auto max-w-6xl px-5 pb-10 sm:px-10' : 'mx-auto max-w-3xl px-4 py-10'}>
+      <div
+        class={
+          wide ? 'mx-auto max-w-6xl px-5 pb-10 sm:px-6 lg:px-10' : 'mx-auto max-w-3xl px-4 py-10'
+        }
+      >
         {children}
       </div>
     </body>
