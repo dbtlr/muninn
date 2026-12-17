@@ -18,6 +18,27 @@
   --color-ink-300: #c3c7ce;
   --color-ink-100: #e3e5e9;
   --color-accent: #d4a054;
+
+  /*
+   * The Raven ink gallery palette, taken from the app icon: violet links on
+   * paper by day, lilac on night ink after dark. Contrast: raven-link on
+   * raven-paper 9.5, raven-meta 5.7; raven-violet on raven-night 9.2,
+   * raven-night-meta 7.5. Amber stays for sensitive notices.
+   */
+  --color-raven-paper: #fcfaf5;
+  --color-raven-ink: #222039;
+  --color-raven-body: #464159;
+  --color-raven-meta: #676078;
+  --color-raven-rule: #dfdce7;
+  --color-raven-frame: #ebe8f1;
+  --color-raven-link: #493488;
+  --color-raven-night: #171521;
+  --color-raven-title: #f6f3ff;
+  --color-raven-night-body: #d2cfe0;
+  --color-raven-night-meta: #aaa4bd;
+  --color-raven-night-rule: #373245;
+  --color-raven-night-frame: #262237;
+  --color-raven-violet: #c5acff;
 }
 
 /*

@@ -1,5 +1,7 @@
 import type { FC } from 'hono/jsx';
 
+import { Brand } from './brand.js';
+
 type LoginPageProps = {
   // Shown above the form after a refused attempt.
   error?: string;
@@ -11,9 +13,7 @@ type LoginPageProps = {
 // There is no username field because there is only one owner.
 export const LoginPage: FC<LoginPageProps> = ({ error, next }) => (
   <main class="mx-auto max-w-sm pt-16">
-    <h1 class="text-lg font-bold tracking-tight text-stone-900 dark:text-ink-100">
-      a<span class="text-amber-600 dark:text-accent">.</span> Muninn
-    </h1>
+    <Brand element="h1" />
     <form method="post" action="/login" class="mt-6 flex flex-col gap-3">
       <input type="hidden" name="next" value={next} />
       <label for="password" class="text-sm text-stone-700 dark:text-ink-300">

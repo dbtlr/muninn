@@ -342,6 +342,26 @@ describe.each(modes)('secret routes $name', ({ authOn }) => {
       expect(body).not.toMatch(/\son[a-z]+=/u);
     });
 
+    // A view link's reader may have no session, so the mark links nowhere;
+    // the owner's new-secret page links it home.
+    it('shows the Muninn mark as plain text to a reader and as a home link to the owner', async () => {
+      const { id } = await uploadSecret(app);
+
+      const view = await (await app.request(`/s/${id}`)).text();
+      const owner = await (await app.request('/secrets/new', { headers: session })).text();
+
+      expect(view).toMatch(
+        /<p[^>]*>(?:(?!<\/p>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/p>)[\s\S])*>Muninn<\/span>/u,
+      );
+      expect(view).not.toContain('<a href="/"');
+      expect(owner).toMatch(
+        /<a href="\/"[^>]*>(?:(?!<\/a>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/a>)[\s\S])*>Muninn<\/span>/u,
+      );
+      for (const page of [view, owner]) {
+        expect(page).not.toContain('a<span');
+      }
+    });
+
     it('serves its pages so no cache keeps them, no link leaks them, and no frame holds them', async () => {
       const { id } = await uploadSecret(app);
       const unavailable = await app.request('/s/AAAAAAAAAAAAAAAAAAAAAA');

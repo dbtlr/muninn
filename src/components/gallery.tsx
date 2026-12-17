@@ -9,6 +9,10 @@ export function projectHref(project: string): string {
   return `/p/${encodeURIComponent(project)}`;
 }
 
+// The gallery's keyboard focus: a violet outline, lilac after dark.
+export const focusRing =
+  'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-raven-link dark:focus-visible:outline-raven-violet';
+
 type GalleryProps = { artifacts: Artifact[]; emptyMessage: string };
 
 // The card grid shared by the home page and /p/:project. The store already
@@ -21,15 +25,15 @@ type GalleryProps = { artifacts: Artifact[]; emptyMessage: string };
 // white loses its glare, and the card comes to full strength on hover.
 export const ArtifactGallery: FC<GalleryProps> = ({ artifacts, emptyMessage }) => {
   if (artifacts.length === 0) {
-    return <p class="mt-8 text-stone-600 dark:text-ink-400">{emptyMessage}</p>;
+    return <p class="mt-8 text-raven-body dark:text-raven-night-body">{emptyMessage}</p>;
   }
 
   return (
     <ul class="grid grid-cols-1 gap-x-9 gap-y-12 py-6 sm:grid-cols-2 lg:grid-cols-3">
       {artifacts.map((artifact) => (
         <li key={artifact.id} class="group">
-          <a href={`/a/${artifact.id}`} class="block">
-            <span class="block overflow-hidden rounded-md border border-stone-200 bg-stone-100 dark:border-ink-700 dark:bg-ink-850">
+          <a href={`/a/${artifact.id}`} class={`block ${focusRing}`}>
+            <span class="block overflow-hidden rounded-md border border-raven-rule bg-raven-frame dark:border-raven-night-rule dark:bg-raven-night-frame">
               <img
                 src={`/a/${artifact.id}/thumb`}
                 alt=""
@@ -39,26 +43,24 @@ export const ArtifactGallery: FC<GalleryProps> = ({ artifacts, emptyMessage }) =
                 class="block aspect-[16/10] w-full object-cover object-top opacity-[.86] transition-opacity group-hover:opacity-100"
               />
             </span>
-            <span class="mt-3.5 block text-[17px] leading-snug font-semibold text-stone-900 group-hover:underline dark:text-ink-100">
+            <span class="mt-3.5 block text-[17px] leading-snug font-semibold tracking-[-.2px] text-raven-ink group-hover:underline dark:text-raven-title">
               {artifact.title}
             </span>
           </a>
-          <p class="mt-1.5 text-[13px] text-stone-500 dark:text-ink-400">
+          <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[13px] text-raven-meta dark:text-raven-night-meta">
             <a
               href={projectHref(artifact.project)}
-              class="font-medium text-amber-700 hover:underline dark:text-accent"
+              class={`font-semibold text-raven-link hover:underline dark:text-raven-violet ${focusRing}`}
             >
               {artifact.project}
             </a>
-            <span class="mx-2 font-mono text-xs whitespace-nowrap">
-              {kindOf(artifact.mediaType)}
-            </span>
+            <span class="font-mono text-xs whitespace-nowrap">{kindOf(artifact.mediaType)}</span>
             <span class="tabular-nums whitespace-nowrap">
               {formatDate(artifact.createdAt, 'short')}
             </span>
-            {artifact.collection !== undefined && <span class="ml-2">{artifact.collection}</span>}
+            {artifact.collection !== undefined && <span>{artifact.collection}</span>}
           </p>
-          <p class="mt-2 line-clamp-2 text-[15px] leading-normal text-stone-600 dark:text-ink-300">
+          <p class="mt-2 line-clamp-2 text-[15px] leading-normal text-raven-body dark:text-raven-night-body">
             {artifact.description}
           </p>
         </li>
@@ -66,3 +68,29 @@ export const ArtifactGallery: FC<GalleryProps> = ({ artifacts, emptyMessage }) =
     </ul>
   );
 };
+
+// A gallery with nothing in it yet: the raven, drawn for the color scheme in
+// use, and what to do next. Misses from a project or kind filter keep their
+// own plain message instead.
+export const FirstArtifactPrompt: FC = () => (
+  <div class="flex flex-col items-center justify-center gap-[22px] px-[22px] pt-[53px] pb-[72px] text-center sm:flex-row sm:text-left">
+    <picture class="shrink-0">
+      <source srcset="/assets/raven-empty-dark.svg" media="(prefers-color-scheme: dark)" />
+      <img
+        src="/assets/raven-empty.svg"
+        alt=""
+        width={102}
+        height={102}
+        class="block size-[102px]"
+      />
+    </picture>
+    <div>
+      <p class="text-[22px] leading-snug font-semibold text-raven-ink dark:text-raven-title">
+        No artifacts yet.
+      </p>
+      <p class="mx-auto mt-2 max-w-[280px] text-[15px] text-balance text-raven-body sm:max-w-none dark:text-raven-night-body">
+        Ask your agent to publish a file to Muninn. You’ll find it here.
+      </p>
+    </div>
+  </div>
+);
