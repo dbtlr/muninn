@@ -4,9 +4,12 @@ title: ADR-0004 - Signed URLs use an hourly key stored in the database
 description: Each clock hour has one random signing key in the metadata database. A URL verifies only against the current and previous hour's keys, so no signed URL works for more than about two hours.
 status: accepted
 created: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-17
 ---
 # ADR-0004 - Signed URLs use an hourly key stored in the database
+
+> Servers that share a database can verify each other’s links after a restart.
+> See [how signed links expire](../../SECURITY.md#signed-artifact-links).
 
 ## Context
 

@@ -1,26 +1,20 @@
 # {{TITLE}}
 
-{{ONE_LINE_SUMMARY_OF_WHAT_THE_DIAGRAM_SHOWS}}
+{{ONE_SENTENCE_EXPLAINING_THE_FLOW}}
 
-## Diagram
+## {{PROCESS_NAME}}
 
 ```mermaid
 flowchart TD
-    A[{{STEP_1}}] --> B[{{STEP_2}}]
-    B --> C{{{DECISION_POINT}}}
-    C -->|yes| D[{{STEP_3}}]
-    C -->|no| E[{{STEP_4}}]
+    A["{{STEP_1}}"] --> B["{{STEP_2}}"]
+    B --> C{"{{DECISION_POINT}}"}
+    C -->|Yes| D["{{STEP_3}}"]
+    C -->|No| E["{{STEP_4}}"]
 ```
 
-Swap the block above for the mermaid diagram type that fits — `sequenceDiagram` for
-request/response flows, `classDiagram` for data shapes, `erDiagram` for schemas,
-`stateDiagram-v2` for state machines — this scaffold only shows `flowchart`.
+## How to read the diagram
 
-## Key Points
+{{WHAT_DETERMINES_THE_PATH}}
 
-- {{POINT_1}}
-- {{POINT_2}}
-
-## Notes
-
-{{ANY_ADDITIONAL_CONTEXT_NOT_OBVIOUS_FROM_THE_DIAGRAM}}
+- **Yes** leads to {{FIRST_OUTCOME}}.
+- **No** leads to {{SECOND_OUTCOME}}.

@@ -1,32 +1,24 @@
-# {{TITLE}} — Status Report
+# {{TITLE}}
 
-**Project:** {{PROJECT}} · **Date:** {{DATE}}
+{{ONE_SENTENCE_ON_PROGRESS_TOWARD_THE_GOAL}}
 
-## Summary
+| Project | Date |
+| --- | --- |
+| {{PROJECT}} | {{DATE}} |
 
-{{ONE_OR_TWO_SENTENCE_TLDR}}
+## Completed
 
-## Shipped
+- {{RESULT}} on {{DATE_SHIPPED}}
 
-- {{ITEM}} — {{DATE_SHIPPED}}
-- {{ITEM}} — {{DATE_SHIPPED}}
+## In progress
 
-## In Flight
-
-- {{ITEM}} — expected {{DATE}}
-- {{ITEM}} — expected {{DATE}}
+- {{CURRENT_TASK}} is due on {{EXPECTED_DATE}}.
 
 ## Blocked
 
-- {{ITEM}} — blocked on {{BLOCKER}}
+- {{BLOCKED_TASK}} needs {{DECISION_OR_ACTION}} from {{OWNER}}.
 
-<!-- Delete this section if nothing is blocked. -->
+## Next steps
 
-## Next
-
-- {{ITEM}}
-- {{ITEM}}
-
----
-
-_Last updated: {{DATE}}_
+- {{NEXT_ACTION}}
+- {{FOLLOWING_ACTION}}

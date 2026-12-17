@@ -4,9 +4,12 @@ title: ADR-0008 - One-time secrets travel through single-use URLs, never through
 description: Muninn stores one-time secrets as a separate kind of entity, encrypted with a key it never stores. MCP tools return single-use URLs and handles, never secret contents, and a view link alone is enough to read a secret once.
 status: accepted
 created: 2026-10-26
-modified: 2026-10-26
+modified: 2026-12-17
 ---
 # ADR-0008 - One-time secrets travel through single-use URLs, never through MCP
+
+> An agent can transfer a secret without putting its contents in the conversation.
+> See [how to send and receive secrets](../secrets.md).
 
 ## Context
 

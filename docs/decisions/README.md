@@ -1,19 +1,33 @@
-# Decisions
+# Architecture decisions
 
-Architecture decision records for Muninn, numbered in the order they were made. An `accepted`
-decision binds the code: a change that contradicts it needs a new record that supersedes it. A
-`proposed` decision may still change. `superseded` and `deprecated` records are kept for history
-and do not bind anything.
+Each architecture decision record (ADR) explains a choice and the alternatives.
+For current setup instructions, use the [documentation index](../README.md).
 
-| Record | Status | Decision |
+An **accepted** decision binds the implementation. To change it, write a new record
+that supersedes it. A **proposed** decision can still change. **Superseded** and
+**deprecated** records preserve history and no longer bind the code.
+
+## Access and security
+
+| Record | Status | What it explains |
 | --- | --- | --- |
-| [0001](0001-opt-in-owner-auth.md) | accepted | An owner password turns on login; without one, Muninn keeps its no-auth, trusted-network boundary. |
-| [0002](0002-signed-artifact-urls.md) | accepted | A short-lived signed URL reads one artifact without a session; the thumbnail renderer uses one per render. |
-| [0003](0003-signed-embed-urls.md) | accepted | An HTML artifact's embedded `/a/:id` URLs, and a Markdown rendering's, are found when stored and signed again on every view. |
-| [0004](0004-hourly-url-signing-keys.md) | accepted | Signed URLs use one random key per clock hour, stored in the database, and verify only against the current and previous hour's keys. |
-| [0005](0005-per-client-login-limit.md) | accepted | Logins are limited per client address, read from a header only when the operator names it, under a total ceiling; a password shorter than 16 characters stops startup. |
-| [0006](0006-html-artifact-sandbox.md) | accepted | HTML artifacts run in an opaque-origin CSP sandbox that allows scripts, new windows, and dialogs, but not storage or forms. |
-| [0007](0007-rename-to-muninn.md) | accepted | The product is named Muninn and its variables `MUNINN_*`; any `ARTIFACTS_*` variable stops startup, and an artifact keeps its name. |
-| [0008](0008-one-time-secrets.md) | accepted | One-time secrets are a separate entity, encrypted with a key Muninn never keeps; MCP returns single-use URLs and handles, never contents, and a view link alone reads a secret once. |
-| [0009](0009-cloudflare-workers-profile.md) | accepted | Muninn also runs as a Cloudflare Worker on D1, R2, and Static Assets, from the same package with a second entry point; the Worker always requires the owner password. |
-| [0010](0010-thumbnail-mermaid-renderer.md) | accepted | Thumbnails draw a Markdown artifact's Mermaid diagrams in a second Chromium that runs only Mermaid's bundle and has no network path; artifact pages keep scripts off. |
+| [0001 · Owner login](0001-opt-in-owner-auth.md) | accepted | Why Node.js starts without login and how the owner enables it |
+| [0005 · Login limits](0005-per-client-login-limit.md) | accepted | Why Muninn limits both individual addresses and total attempts |
+| [0006 · HTML sandbox](0006-html-artifact-sandbox.md) | accepted | How scripts and dialogs work without access to the app's storage |
+| [0008 · One-time secrets](0008-one-time-secrets.md) | accepted | How the owner and agent transfer secrets without sending the contents through MCP |
+
+## Links and previews
+
+| Record | Status | What it explains |
+| --- | --- | --- |
+| [0002 · Signed URLs](0002-signed-artifact-urls.md) | accepted | How the preview renderer reads one artifact without a session |
+| [0003 · Embedded files](0003-signed-embed-urls.md) | accepted | Why each view gets fresh signatures for embedded files |
+| [0004 · Hourly signing keys](0004-hourly-url-signing-keys.md) | accepted | How processes share signing keys and limit their lifetime |
+| [0010 · Mermaid previews](0010-thumbnail-mermaid-renderer.md) | accepted | Why Node.js draws diagrams in a second browser with no network access |
+
+## Deployment
+
+| Record | Status | What it explains |
+| --- | --- | --- |
+| [0007 · Rename to Muninn](0007-rename-to-muninn.md) | accepted | Why old environment variables stop startup while existing volume names still work |
+| [0009 · Cloudflare Workers](0009-cloudflare-workers-profile.md) | accepted | How two entry points share one app and why the Worker requires a password |

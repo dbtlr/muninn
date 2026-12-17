@@ -1,21 +1,40 @@
-# Migrations
+# Add a database migration
 
-These SQL files are the metadata schema history, shared by both runtimes:
+Node.js and Cloudflare D1 use the same SQL files. Each file records a change to the
+metadata schema. Never edit or rename a migration that has shipped.
 
-- On Node, `src/data/sqlite-migrations.ts` applies them with umzug at startup and records each
-  one in `artifact_migrations` under its file name without `.sql`.
-- On Cloudflare, `wrangler d1 migrations apply` reads this directory, its default
-  `migrations_dir`.
+## Add the next file
 
-To add a migration, create the next numbered file, for example `0004-add-rendered-html.sql`. Keep
-it to SQLite syntax that D1 also accepts, and leave out `BEGIN` and `COMMIT`: the Node runner wraps
-the whole run in one transaction, and D1 rejects transaction statements. Never edit or rename a
-migration that has shipped.
+1. Find the highest number in this directory.
+2. Create a file with the next four-digit number and a short name. Follow the form `NNNN-name.sql`.
+3. Use SQLite statements that D1 accepts. Leave out `BEGIN` and `COMMIT`.
+4. If Node.js can reverse the change, add a file of the same name under `down/`.
+5. Run the [project checks](../docs/development.md#run-the-checks) to test both runtimes.
 
-A migration can have a reverse in `down/` with the same file name. Only the Node runner uses it,
-because D1 has no down migrations. Reverting a migration without a down file fails.
+The binary artifact migration shows how the files pair up.
 
-To refuse a migration that would lose data, add a guard before the change. A guard inserts one row
-into a scratch table whose named `CHECK` constraint fails when the data is unsafe. The constraint
-name becomes the error message, and the failure rolls back the whole migration. See
-`down/0002-binary-artifact-schema.sql`.
+```text
+migrations/
+|-- 0002-binary-artifact-schema.sql        Apply on Node.js and D1
+`-- down/
+    `-- 0002-binary-artifact-schema.sql    Reverse on Node.js only
+```
+
+## Protect existing data
+
+If a migration could lose data, add a guard before the change. Insert a row into a
+temporary working table with a named `CHECK` constraint. Make the constraint fail when the
+data cannot fit the target schema. The constraint name becomes the error message.
+
+See the [guard against an unsafe downgrade](down/0002-binary-artifact-schema.sql).
+For operator recovery, see [Back up and restore](../docs/backups.md).
+
+## How migrations run
+
+The [Node.js runner](../src/data/sqlite-migrations.ts) uses Umzug at startup.
+It applies the files in name order within one transaction. It records each name without
+`.sql` in `artifact_migrations`. A failure rolls back the run. A reverse migration fails
+if the corresponding file is missing.
+
+Wrangler applies the top-level SQL files to D1 before [Worker deployment](../docs/cloudflare.md).
+D1 rejects transaction statements and has no reverse migrations.

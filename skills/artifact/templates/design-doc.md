@@ -1,45 +1,43 @@
 # {{TITLE}}
 
-**Status:** {{Proposed | Accepted | Superseded}} · **Project:** {{PROJECT}} · **Date:** {{DATE}}
+{{DECISION_IN_ONE_SENTENCE}}
+
+| Project | Status | Date |
+| --- | --- | --- |
+| {{PROJECT}} | {{STATUS}} | {{DATE}} |
 
 ## Problem
 
-{{WHAT_PROBLEM_ARE_WE_SOLVING_AND_WHY_NOW}}
+{{WHO_NEEDS_WHAT_AND_WHY}}
 
-## Options Considered
+## Options
 
-### Option A — {{NAME}}
+### {{OPTION_A_NAME}}
 
-{{ONE_OR_TWO_SENTENCE_DESCRIPTION}}
+{{HOW_OPTION_A_WORKS}}
 
-**Trade-offs**
+| Benefit | Cost |
+| --- | --- |
+| {{ADVANTAGE_A}} | {{DRAWBACK_A}} |
 
-- \+ {{ADVANTAGE}}
-- \+ {{ADVANTAGE}}
-- \- {{DRAWBACK}}
+### {{OPTION_B_NAME}}
 
-### Option B — {{NAME}}
+{{HOW_OPTION_B_WORKS}}
 
-{{ONE_OR_TWO_SENTENCE_DESCRIPTION}}
-
-**Trade-offs**
-
-- \+ {{ADVANTAGE}}
-- \- {{DRAWBACK}}
-- \- {{DRAWBACK}}
-
-<!-- Add more options by copying an Option section. -->
+| Benefit | Cost |
+| --- | --- |
+| {{ADVANTAGE_B}} | {{DRAWBACK_B}} |
 
 ## Decision
 
-{{WHICH_OPTION_AND_WHY_IN_ONE_OR_TWO_PARAGRAPHS}}
+{{WHICH_OPTION_AND_WHY}}
 
 ## Consequences
 
-- {{RESULTING_BENEFIT_OR_COST}}
-- {{FOLLOW_UP_WORK_THIS_CREATES}}
-- {{WHAT_BECOMES_HARDER_OR_EASIER}}
+- {{WHAT_BECOMES_EASIER}}
+- {{WHAT_BECOMES_HARDER}}
+- {{FOLLOW_UP_WORK}}
 
-## Open Questions
+## Open questions
 
 - {{QUESTION_1}}

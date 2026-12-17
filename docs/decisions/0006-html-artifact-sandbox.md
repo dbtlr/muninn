@@ -4,9 +4,12 @@ title: ADR-0006 - HTML artifacts run in an opaque-origin sandbox that allows scr
 description: HTML artifacts are served with a CSP sandbox that keeps them out of the app's origin but lets them run scripts, open new windows, and show dialogs.
 status: accepted
 created: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-17
 ---
 # ADR-0006 - HTML artifacts run in an opaque-origin sandbox that allows scripts, popups, and dialogs
+
+> HTML artifacts can run scripts without access to the owner’s session.
+> See [which browser features work](../rendering.md#html).
 
 ## Context
 

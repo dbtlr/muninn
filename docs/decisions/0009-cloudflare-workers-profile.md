@@ -4,9 +4,12 @@ title: ADR-0009 - Muninn also runs as a Cloudflare Worker, from the same package
 description: A second deployment profile runs Muninn as a Cloudflare Worker on D1, R2, and Static Assets. Both profiles share one package and one core and differ only in their entry point and adapters. The Worker always requires the owner password.
 status: accepted
 created: 2026-10-27
-modified: 2026-11-20
+modified: 2026-12-17
 ---
 # ADR-0009 - Muninn also runs as a Cloudflare Worker, from the same package, with owner auth required
+
+> The Worker shares the application with Node.js. It uses Cloudflare storage and always
+> requires owner login. See [how to deploy the Worker](../cloudflare.md).
 
 ## Context
 

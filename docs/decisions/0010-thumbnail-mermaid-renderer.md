@@ -4,9 +4,12 @@ title: ADR-0010 - Thumbnails draw Mermaid diagrams in a separate browser with no
 description: A Markdown artifact's mermaid fences are drawn for its gallery preview in a second Chromium that runs only Mermaid's bundle and has no network path; artifact pages keep scripts off.
 status: accepted
 created: 2026-11-19
-modified: 2026-11-20
+modified: 2026-12-17
 ---
 # ADR-0010 - Thumbnails draw Mermaid diagrams in a separate browser with no network
+
+> Diagram text goes to a separate browser. The browser that captures the artifact keeps
+> scripts off. See [how gallery previews work](../rendering.md#gallery-previews).
 
 ## Context
 
