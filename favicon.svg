@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Mannaz (ᛗ), the Elder Futhark rune for M, after Muninn, Odin's raven of
-       memory. Stems span whole pixels at 32 px; palette is the app's
-       ink-900/ink-700 with the accent. -->
-  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="#16181C" stroke="#31353D"/>
-  <path d="M21 12V52M43 12V52M21 12L43 32M43 12L21 32" fill="none" stroke="#D4A054" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" role="img" aria-label="Muninn"><rect width="16" height="16" rx="3" fill="#faf7e9"></rect><path d="M1.5 3.7Q5 4 7 6Q9 0 12.5 3.5L14.5 4.8L11.6 5.55L8.55 6.9L8 10L7 12L2 14.2L4 11H2L6 9Q2 8 1.5 3.7Z" fill="#222039"/><circle cx="10.5" cy="4.4" r=".85" fill="#faf7e9"/><path d="M9.7 7.6L12.3 6.5L14.5 7.5L14 12.5L9 13.5Z" fill="#493488"/><path d="M12.3 6.5L11.85 9L14.5 7.5Z" fill="#faf7e9"/><path d="M10.7 10.7L13 10.2" stroke="#faf7e9" stroke-width="1.1"/></svg>
