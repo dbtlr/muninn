@@ -28,9 +28,9 @@ const kindLink = `${target} ${focusRing} text-raven-body hover:text-raven-ink da
 // place under the label at every target height.
 const kindLinkOn = `${target} ${focusRing} relative font-semibold text-raven-link after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:bg-current sm:after:bottom-px dark:text-raven-violet`;
 const action = `${target} ${focusRing} text-raven-meta hover:text-raven-ink dark:text-raven-night-meta dark:hover:text-raven-title`;
-// The filters and the actions stack below 881px and split onto their own
-// rows on phones.
-const group = 'flex flex-wrap items-baseline gap-x-[17px] sm:gap-x-[15px] min-[881px]:gap-x-5';
+// On desktop, let the filters wrap inside their group so the divider
+// stays between the filters and the account actions.
+const group = 'flex flex-wrap items-baseline gap-x-[17px] sm:gap-x-[15px] gallery-row:gap-x-5';
 // A flex row so an unbroken project name truncates inside its column while
 // the count stays visible.
 const menuLink = `flex items-baseline break-inside-avoid py-1 ${focusRing} text-raven-body hover:text-raven-ink dark:text-raven-night-body dark:hover:text-raven-title`;
@@ -57,8 +57,8 @@ export const IndexHeader: FC<IndexHeaderProps> = ({
   showLogOut = false,
   view,
 }) => (
-  <header class="relative border-b border-raven-rule whitespace-nowrap min-[881px]:flex min-[881px]:min-h-[74px] min-[881px]:items-center min-[881px]:justify-between min-[881px]:gap-x-3 dark:border-raven-night-rule">
-    <div class="flex min-h-[58px] min-w-0 items-center gap-4 sm:gap-[27px] min-[881px]:min-h-[68px]">
+  <header class="relative border-b border-raven-rule whitespace-nowrap gallery-row:flex gallery-row:min-h-[74px] gallery-row:items-center gallery-row:justify-between gallery-row:gap-x-3 gallery-row:py-3 dark:border-raven-night-rule">
+    <div class="flex min-h-[58px] min-w-0 items-center gap-4 sm:gap-[27px] gallery-row:min-h-0">
       <Brand element="a" class={`shrink-0 ${focusRing}`} />
       <details class="min-w-0">
         <summary
@@ -86,7 +86,7 @@ export const IndexHeader: FC<IndexHeaderProps> = ({
         </div>
       </details>
     </div>
-    <nav class="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-[3px] pb-1 text-sm sm:pb-2 min-[881px]:justify-start min-[881px]:pb-0 min-[881px]:text-[15px]">
+    <nav class="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-[3px] pb-1 text-sm sm:pb-2 gallery-row:flex-nowrap gallery-row:items-center gallery-row:pb-0 gallery-row:text-[15px]">
       <div class={`${group} w-full gap-y-[3px] sm:w-auto`}>
         <a
           href={basePath}
@@ -113,7 +113,7 @@ export const IndexHeader: FC<IndexHeaderProps> = ({
         </span>
       </div>
       <div
-        class={`${group} min-[881px]:border-l min-[881px]:border-raven-rule min-[881px]:pl-5 dark:min-[881px]:border-raven-night-rule`}
+        class={`${group} gallery-row:shrink-0 gallery-row:border-l gallery-row:border-raven-rule gallery-row:pl-5 dark:gallery-row:border-raven-night-rule`}
       >
         <a href="/secrets/new" class={action}>
           New secret

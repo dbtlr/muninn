@@ -19,6 +19,10 @@
   --color-ink-100: #e3e5e9;
   --color-accent: #d4a054;
 
+  /* Start the desktop header at 881px by default. Use rem so Tailwind
+   * orders its rules after the built-in sm breakpoint. */
+  --breakpoint-gallery-row: 55.0625rem;
+
   /*
    * The Raven ink gallery palette, taken from the app icon: violet links on
    * paper by day, lilac on night ink after dark. Contrast: raven-link on
