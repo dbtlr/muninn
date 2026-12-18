@@ -2,6 +2,7 @@ import type { FC } from 'hono/jsx';
 
 import type { ApiKeySummary } from '../auth/types.js';
 import { formatTimestamp } from '../format-date.js';
+import { Brand } from './brand.js';
 
 type ApiKeysPageProps = {
   // A key created by the POST that redirected here. Its secret is shown
@@ -28,9 +29,7 @@ const Timestamp: FC<{ iso: string }> = ({ iso }) => (
 // revoking all is the recovery path after a suspected leak.
 export const ApiKeysPage: FC<ApiKeysPageProps> = ({ created, error, keys, mcpUrl }) => (
   <main>
-    <a href="/" class="text-lg font-bold tracking-tight text-stone-900 dark:text-ink-100">
-      a<span class="text-amber-600 dark:text-accent">.</span> Muninn
-    </a>
+    <Brand element="a" />
     <h1 class="mt-6 text-xl font-bold text-stone-900 dark:text-ink-100">API keys</h1>
     <p class={`mt-2 ${muted}`}>
       Agents send a key to <code>{mcpUrl}</code> as <code>Authorization: Bearer &lt;key&gt;</code>.

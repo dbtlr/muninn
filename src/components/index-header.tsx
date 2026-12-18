@@ -1,7 +1,8 @@
 import type { FC } from 'hono/jsx';
 
 import type { CountedProject, IndexView } from '../index-view.js';
-import { projectHref } from './gallery.js';
+import { Brand } from './brand.js';
+import { focusRing, projectHref } from './gallery.js';
 
 type IndexHeaderProps = {
   // Where the kind links point: `/` on the home page, `/p/:project` on a
@@ -19,14 +20,20 @@ type IndexHeaderProps = {
   view: IndexView;
 };
 
-const count = 'ml-1.5 text-xs text-stone-500 tabular-nums dark:text-ink-400';
-const kindLink =
-  'whitespace-nowrap text-stone-500 hover:text-stone-900 dark:text-ink-400 dark:hover:text-ink-100';
-const kindLinkOn = 'whitespace-nowrap font-semibold text-stone-900 dark:text-ink-100';
+// Every control is a 36px target, 42px on phones, where the rows wrap.
+const target = 'leading-[42px] sm:leading-9';
+const count = 'ml-1.5 text-xs text-raven-meta tabular-nums dark:text-raven-night-meta';
+const kindLink = `${target} ${focusRing} text-raven-body hover:text-raven-ink dark:text-raven-night-body dark:hover:text-raven-title`;
+// The active filter is violet and underlined, with the underline at the same
+// place under the label at every target height.
+const kindLinkOn = `${target} ${focusRing} relative font-semibold text-raven-link after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:bg-current sm:after:bottom-px dark:text-raven-violet`;
+const action = `${target} ${focusRing} text-raven-meta hover:text-raven-ink dark:text-raven-night-meta dark:hover:text-raven-title`;
+// On desktop, let the filters wrap inside their group so the divider
+// stays between the filters and the account actions.
+const group = 'flex flex-wrap items-baseline gap-x-[17px] sm:gap-x-[15px] gallery-row:gap-x-5';
 // A flex row so an unbroken project name truncates inside its column while
 // the count stays visible.
-const menuLink =
-  'flex items-baseline break-inside-avoid py-1 text-stone-700 hover:text-stone-900 dark:text-ink-300 dark:hover:text-ink-100';
+const menuLink = `flex items-baseline break-inside-avoid py-1 ${focusRing} text-raven-body hover:text-raven-ink dark:text-raven-night-body dark:hover:text-raven-title`;
 const menuName = 'min-w-0 truncate';
 const menuCount = `shrink-0 ${count}`;
 
@@ -34,10 +41,10 @@ function artifactsLabel(total: number): string {
   return total === 1 ? '1 artifact' : `${String(total)} artifacts`;
 }
 
-// One header bar that carries the navigation: wordmark, a project selector,
-// the kind links, and the count. The selector is a plain <details> element,
-// so it opens without any script, and every link in it is a server-rendered
-// anchor.
+// One header bar that carries the navigation: the Muninn mark, a project
+// selector, the kind links, the count, and the owner's actions. The
+// selector is a plain <details> element, so it opens without any script,
+// and every link in it is a server-rendered anchor.
 //
 // Narrow screens: the bar and the kind links both wrap rather than squash,
 // nothing breaks inside a word, a long project name truncates but keeps its
@@ -50,63 +57,80 @@ export const IndexHeader: FC<IndexHeaderProps> = ({
   showLogOut = false,
   view,
 }) => (
-  <header class="relative flex flex-wrap items-center gap-x-7 gap-y-2 border-b border-stone-200 py-4 dark:border-ink-800">
-    <a
-      href="/"
-      class="mr-3 shrink-0 text-lg font-bold tracking-tight whitespace-nowrap text-stone-900 dark:text-ink-100"
-    >
-      a<span class="text-amber-600 dark:text-accent">.</span> Muninn
-    </a>
-    <details class="min-w-0">
-      <summary class="flex max-w-64 cursor-pointer list-none items-baseline font-semibold text-stone-900 select-none dark:text-ink-100 [&::-webkit-details-marker]:hidden">
-        <span class="min-w-0 truncate">{current ?? 'All projects'}</span>
-        <span class="ml-1 shrink-0 font-normal text-stone-400 dark:text-ink-400">&#9662;</span>
-      </summary>
-      <div class="absolute top-full left-0 z-10 mt-1 w-full max-w-[600px] columns-2 gap-x-8 border border-stone-200 bg-white px-4 py-3 shadow-lg sm:columns-3 dark:border-ink-800 dark:bg-ink-900 dark:shadow-black/50">
-        <a href="/" class={menuLink}>
-          <span class={menuName}>All projects</span>
-          <span class={menuCount}>{projects.reduce((sum, project) => sum + project.count, 0)}</span>
+  <header class="relative border-b border-raven-rule whitespace-nowrap gallery-row:flex gallery-row:min-h-[74px] gallery-row:items-center gallery-row:justify-between gallery-row:gap-x-3 gallery-row:py-3 dark:border-raven-night-rule">
+    <div class="flex min-h-[58px] min-w-0 items-center gap-4 sm:gap-[27px] gallery-row:min-h-0">
+      <Brand element="a" class={`shrink-0 ${focusRing}`} />
+      <details class="min-w-0">
+        <summary
+          class={`flex max-w-64 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold tracking-[-.25px] text-raven-ink select-none sm:text-base dark:text-raven-title [&::-webkit-details-marker]:hidden ${target} ${focusRing}`}
+        >
+          <span class="min-w-0 truncate">{current ?? 'All projects'}</span>
+          <span
+            aria-hidden="true"
+            class="shrink-0 border-x-4 border-t-[5px] border-x-transparent border-t-raven-meta dark:border-t-raven-night-meta"
+          />
+        </summary>
+        <div class="absolute top-full left-0 z-10 mt-1 w-full max-w-[600px] columns-2 gap-x-8 border border-raven-rule bg-white px-4 py-3 shadow-lg sm:columns-3 dark:border-raven-night-rule dark:bg-raven-night-frame dark:shadow-black/50">
+          <a href="/" class={menuLink}>
+            <span class={menuName}>All projects</span>
+            <span class={menuCount}>
+              {projects.reduce((sum, project) => sum + project.count, 0)}
+            </span>
+          </a>
+          {projects.map((project) => (
+            <a key={project.name} href={projectHref(project.name)} class={menuLink}>
+              <span class={menuName}>{project.name}</span>
+              <span class={menuCount}>{project.count}</span>
+            </a>
+          ))}
+        </div>
+      </details>
+    </div>
+    <nav class="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-[3px] pb-1 text-sm sm:pb-2 gallery-row:flex-nowrap gallery-row:items-center gallery-row:pb-0 gallery-row:text-[15px]">
+      <div class={`${group} w-full gap-y-[3px] sm:w-auto`}>
+        <a
+          href={basePath}
+          class={view.kind === undefined ? kindLinkOn : kindLink}
+          aria-current={view.kind === undefined ? 'page' : undefined}
+        >
+          All kinds
         </a>
-        {projects.map((project) => (
-          <a key={project.name} href={projectHref(project.name)} class={menuLink}>
-            <span class={menuName}>{project.name}</span>
-            <span class={menuCount}>{project.count}</span>
+        {view.kinds.map((entry) => (
+          <a
+            key={entry.kind}
+            href={`${basePath}?kind=${entry.kind}`}
+            class={view.kind === entry.kind ? kindLinkOn : kindLink}
+            aria-current={view.kind === entry.kind ? 'page' : undefined}
+          >
+            <span>{entry.kind}</span>
+            <span class={count}>{entry.count}</span>
           </a>
         ))}
-      </div>
-    </details>
-    <nav class="ml-auto flex flex-wrap items-baseline gap-x-5 gap-y-2">
-      <a href={basePath} class={view.kind === undefined ? kindLinkOn : kindLink}>
-        All kinds
-      </a>
-      {view.kinds.map((entry) => (
-        <a
-          key={entry.kind}
-          href={`${basePath}?kind=${entry.kind}`}
-          class={view.kind === entry.kind ? kindLinkOn : kindLink}
+        <span
+          class={`ml-auto text-[13px] text-raven-meta tabular-nums sm:ml-0 dark:text-raven-night-meta ${target}`}
         >
-          <span>{entry.kind}</span>
-          <span class={count}>{entry.count}</span>
+          {artifactsLabel(view.total)}
+        </span>
+      </div>
+      <div
+        class={`${group} gallery-row:shrink-0 gallery-row:border-l gallery-row:border-raven-rule gallery-row:pl-5 dark:gallery-row:border-raven-night-rule`}
+      >
+        <a href="/secrets/new" class={action}>
+          New secret
         </a>
-      ))}
-      <span class="text-[13px] whitespace-nowrap text-stone-500 tabular-nums dark:text-ink-400">
-        {artifactsLabel(view.total)}
-      </span>
-      <a href="/secrets/new" class={kindLink}>
-        New secret
-      </a>
-      {showLogOut ? (
-        <a href="/keys" class={kindLink}>
-          API keys
-        </a>
-      ) : null}
-      {showLogOut ? (
-        <form method="post" action="/logout">
-          <button type="submit" class={`cursor-pointer ${kindLink}`}>
-            Log out
-          </button>
-        </form>
-      ) : null}
+        {showLogOut ? (
+          <a href="/keys" class={action}>
+            API keys
+          </a>
+        ) : null}
+        {showLogOut ? (
+          <form method="post" action="/logout">
+            <button type="submit" class={`cursor-pointer ${action}`}>
+              Log out
+            </button>
+          </form>
+        ) : null}
+      </div>
     </nav>
   </header>
 );

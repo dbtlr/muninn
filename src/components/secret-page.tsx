@@ -1,10 +1,10 @@
 import type { FC, PropsWithChildren } from 'hono/jsx';
 
 import { formatTimestamp } from '../format-date.js';
+import { Brand } from './brand.js';
 
 const SECRET_SCRIPT_SRC = '/assets/secret.js';
 
-const wordmark = 'text-center text-lg font-bold tracking-tight text-stone-900 dark:text-ink-100';
 const button =
   'mt-4 w-full cursor-pointer border border-stone-900 bg-stone-900 px-3 py-2.5 font-semibold text-white disabled:cursor-wait disabled:opacity-60 dark:border-ink-100 dark:bg-ink-100 dark:text-ink-950';
 const title = 'mt-3.5 font-semibold break-words text-stone-900 dark:text-ink-100';
@@ -48,7 +48,7 @@ const Icon: FC<{ accent?: boolean; shape: IconShape }> = ({ accent = false, shap
   </svg>
 );
 
-// `home` makes the wordmark a link to the gallery, for the owner's pages; a
+// `home` makes the Muninn mark a link to the gallery, for the owner's pages; a
 // view link's reader may have no session, so theirs is plain text.
 const Shell: FC<PropsWithChildren<{ data?: Record<string, string>; home?: boolean }>> = ({
   children,
@@ -56,15 +56,7 @@ const Shell: FC<PropsWithChildren<{ data?: Record<string, string>; home?: boolea
   home = false,
 }) => (
   <main class="mx-auto max-w-sm pt-16" {...data}>
-    {home ? (
-      <a href="/" class={`block ${wordmark}`}>
-        a<span class="text-amber-600 dark:text-accent">.</span> Muninn
-      </a>
-    ) : (
-      <p class={wordmark}>
-        a<span class="text-amber-600 dark:text-accent">.</span> Muninn
-      </p>
-    )}
+    <Brand element={home ? 'a' : 'p'} class="mx-auto" />
     <div class="mt-6">{children}</div>
   </main>
 );

@@ -570,6 +570,22 @@ describe('with an owner password', () => {
     expect(body).toContain('action="/login"');
     expect(body).toContain('type="password"');
     expect(body).toContain('value="/a/abc"');
+    // The Muninn mark heads the form, without a link into the gallery.
+    expect(body).toMatch(
+      /<h1[^>]*>(?:(?!<\/h1>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/h1>)[\s\S])*>Muninn<\/span>/u,
+    );
+    expect(body).not.toContain('a<span');
+  });
+
+  it('links the Muninn mark home from the key page', async () => {
+    const cookie = await logIn();
+
+    const body = await (await testApp.request('/keys', { headers: { Cookie: cookie } })).text();
+
+    expect(body).toMatch(
+      /<a href="\/"[^>]*>(?:(?!<\/a>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/a>)[\s\S])*>Muninn<\/span>/u,
+    );
+    expect(body).not.toContain('a<span');
   });
 
   it('logs in with the password and sets an HttpOnly, SameSite=Lax session cookie', async () => {

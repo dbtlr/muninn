@@ -96,7 +96,13 @@ describe('homepage and project list', () => {
       expect(res.status).toBe(200);
       const body = await res.text();
       expect(body).toContain('/assets/app.css');
-      expect(body).toContain('No artifacts yet');
+      expect(body).toContain('No artifacts yet.');
+      expect(body).toContain('Ask your agent to publish a file to Muninn. You’ll find it here.');
+      // The raven illustration, drawn for the color scheme in use.
+      expect(body).toContain('src="/assets/raven-empty.svg"');
+      expect(body).toMatch(
+        /<source[^>]*srcset="\/assets\/raven-empty-dark\.svg"[^>]*media="\(prefers-color-scheme: dark\)"/u,
+      );
       expect(body).not.toContain('<a href="/a/');
     });
 
@@ -803,6 +809,47 @@ describe('gallery index', () => {
 
     const home = await (await testApp.request('/?kind=png')).text();
     expect(home).toContain('No png artifacts yet.');
+
+    // The illustrated first-run prompt is only for a gallery with nothing in it.
+    for (const miss of [filtered, empty, home]) {
+      expect(miss).not.toContain('raven-empty');
+      expect(miss).not.toContain('Ask your agent to publish');
+    }
+  });
+
+  it('marks only the active kind filter as the current page', async () => {
+    const filtered = await (await testApp.request('/?kind=md')).text();
+    expect(filtered).toMatch(/<a href="\/\?kind=md"[^>]*aria-current="page"/u);
+    expect(filtered.match(/aria-current=/gu)).toHaveLength(1);
+
+    const all = await (await testApp.request('/p/scanner')).text();
+    expect(all).toMatch(/<a href="\/p\/scanner"[^>]*aria-current="page"[^>]*>All kinds</u);
+    expect(all.match(/aria-current=/gu)).toHaveLength(1);
+  });
+
+  it.each([
+    ['/', 'png'],
+    ['/p/scanner', 'txt'], // The text file belongs to a different project.
+  ])('keeps an empty kind filter selected on %s', async (basePath, kind) => {
+    const url = `${basePath}?kind=${kind}`;
+    const body = await (await testApp.request(url)).text();
+
+    const current = /<a href="([^"]+)"[^>]*aria-current="page"[^>]*>(.*?)<\/a>/u.exec(body);
+    expect(current?.[1]).toBe(url);
+    expect(current?.[2]).toContain(`>${kind}</span>`);
+    expect(current?.[2]).toContain('>0</span>');
+    expect(body.match(/aria-current=/gu)).toHaveLength(1);
+    expect(body).not.toContain('href="/a/');
+  });
+
+  it('links the Muninn mark home from the header, replacing the old text wordmark', async () => {
+    const body = await (await testApp.request('/p/scanner')).text();
+    const header = /<header[^>]*>([\s\S]*?)<\/header>/u.exec(body)?.[1] ?? '';
+
+    expect(header).toMatch(
+      /<a href="\/"[^>]*>(?:(?!<\/a>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/a>)[\s\S])*>Muninn<\/span>/u,
+    );
+    expect(body).not.toContain('a<span');
   });
 
   it('shows every artifact for an unknown kind', async () => {
