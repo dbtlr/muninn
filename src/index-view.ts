@@ -52,12 +52,16 @@ function sortedCounts(counts: Map<string, number>): [string, number][] {
 // the store's newest-first list is simpler than extra grouped queries.
 export function buildIndexView(artifacts: Artifact[], query: { kind?: string }): IndexView {
   const kind = query.kind !== undefined && KNOWN_KINDS.has(query.kind) ? query.kind : undefined;
+  const kindCounts = countBy(artifacts.map((a) => kindOf(a.mediaType)));
+  // Keep a bookmarked filter visible even after its last artifact is removed.
+  if (kind !== undefined && !kindCounts.has(kind)) {
+    kindCounts.set(kind, 0);
+  }
+
   return {
     items: kind === undefined ? artifacts : artifacts.filter((a) => kindOf(a.mediaType) === kind),
     kind,
-    kinds: sortedCounts(countBy(artifacts.map((a) => kindOf(a.mediaType)))).map(
-      ([label, count]) => ({ count, kind: label }),
-    ),
+    kinds: sortedCounts(kindCounts).map(([label, count]) => ({ count, kind: label })),
     projects: sortedCounts(countBy(artifacts.map((a) => a.project))).map(([name, count]) => ({
       count,
       name,

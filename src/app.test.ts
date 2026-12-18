@@ -827,6 +827,21 @@ describe('gallery index', () => {
     expect(all.match(/aria-current=/gu)).toHaveLength(1);
   });
 
+  it.each([
+    ['/', 'png'],
+    ['/p/scanner', 'txt'], // The text file belongs to a different project.
+  ])('keeps an empty kind filter selected on %s', async (basePath, kind) => {
+    const url = `${basePath}?kind=${kind}`;
+    const body = await (await testApp.request(url)).text();
+
+    const current = /<a href="([^"]+)"[^>]*aria-current="page"[^>]*>(.*?)<\/a>/u.exec(body);
+    expect(current?.[1]).toBe(url);
+    expect(current?.[2]).toContain(`>${kind}</span>`);
+    expect(current?.[2]).toContain('>0</span>');
+    expect(body.match(/aria-current=/gu)).toHaveLength(1);
+    expect(body).not.toContain('href="/a/');
+  });
+
   it('links the Muninn mark home from the header, replacing the old text wordmark', async () => {
     const body = await (await testApp.request('/p/scanner')).text();
     const header = /<header[^>]*>([\s\S]*?)<\/header>/u.exec(body)?.[1] ?? '';
