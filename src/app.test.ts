@@ -853,6 +853,22 @@ describe('the viewer', () => {
     expect(raw).toBe('<!doctype html><h1>Dashboard</h1>');
   });
 
+  it('keeps the doctype first when comments come before it', async () => {
+    const artifact = await service.createArtifact({
+      content: new TextEncoder().encode('<!-- built by an agent -->\n<!DOCTYPE html><p>page</p>'),
+      description: 'Commented',
+      mediaType: 'text/html',
+      project: 'oakdale signage',
+      title: 'Commented',
+    });
+
+    const framed = await (await testApp.request(`/a/${artifact.id}?viewer`)).text();
+
+    expect(framed).toMatch(
+      /^<!-- built by an agent -->\n<!DOCTYPE html><script>[^<]*auxclick[^<]*<\/script><p>page/u,
+    );
+  });
+
   it('turns off links in HTML that has no doctype', async () => {
     const artifact = await service.createArtifact({
       content: new TextEncoder().encode('<p><a href="/">home</a></p>'),
