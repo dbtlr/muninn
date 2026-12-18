@@ -36,6 +36,28 @@ revalidation and disables content sniffing. SVG files have an additional content
 A PDF cannot display inside a sandboxed frame, `embed`, or `object`.
 [Link to the PDF](publish.md#include-an-image-or-pdf) so the reader can open it directly.
 
+## The image viewer
+
+A gallery card for a PNG, JPEG, GIF, WebP, or SVG file opens the image viewer at
+`/view/:id`. The viewer keeps the image inside Muninn. A thin bar above the image
+shows where it belongs and how to leave.
+
+```text
+[icon] / project / title        kind  size  date   [actual size] [original] [download] | [close]
+```
+
+- The icon goes to the full gallery. The project name goes to that project's gallery.
+- Close and Esc go back to the gallery page that opened the viewer. This keeps the
+  scroll position and the kind filter. After any other arrival, they go to the project's gallery.
+- Open original goes to `/a/:id`. That link still identifies the draft.
+- Download saves the file from `/a/:id/download`. Every kind can be downloaded.
+  An artifact without a filename is saved as its id and kind, such as `abc123.txt`.
+- The image fits the window. Actual size shows it at its own size and lets the page scroll.
+  This toggle appears only when the fitted image is smaller than the file.
+
+The viewer's script adds Esc, the history-aware close, the actual-size toggle, and the
+image's size. Without the script, every action is still a link.
+
 ## Embedded files with owner login
 
 A sandboxed page cannot rely on your session cookie to load images. When you publish a page,

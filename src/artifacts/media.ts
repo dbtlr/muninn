@@ -90,6 +90,12 @@ export function mediaDefinition(mediaType: MediaType): MediaDefinition {
   return MEDIA_REGISTRY[mediaType];
 }
 
+// The kinds a gallery card opens in the in-app viewer (/view/:id) rather
+// than at their own link. Other kinds keep opening at /a/:id.
+export function opensInViewer(mediaType: MediaType): boolean {
+  return mediaType.startsWith('image/');
+}
+
 export function mediaTypeFromLegacyType(type: LegacyArtifactType): MediaType {
   switch (type) {
     case 'html': {

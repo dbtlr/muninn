@@ -27,8 +27,9 @@ Muninn has one owner. An ordinary artifact link does not give another person acc
 
 | Request | What grants access |
 | --- | --- |
-| Gallery, API key management, and new secret form | Owner session |
+| Gallery, image viewer at `/view/:id`, API key management, and new secret form | Owner session |
 | Artifact at `/a/:id` | Owner session or a valid [signed URL](#signed-artifact-links) for that artifact |
+| Download at `/a/:id/download` | Owner session. A signed URL does not grant it. |
 | MCP tools at `/mcp` | API key in the `Authorization: Bearer <key>` header |
 | Secret upload or download | Single-use URL with a token |
 | Secret view page | Anyone with the URL can see the label of a pending secret. |
@@ -53,8 +54,8 @@ In either mode, `/mcp` accepts requests without an `Origin` header. If a client 
 it must match the request origin or the configured public origin. This rule blocks calls from
 other websites and sandboxed artifacts. It cannot authenticate a command-line client.
 
-With login enabled, other pages cannot frame the login, key management, or gallery pages.
-Artifacts can appear in frames. [HTML artifacts](docs/rendering.md#html) run scripts in
+With login enabled, other pages cannot frame the login, key management, gallery, or
+image viewer pages. Artifacts under `/a/` can appear in frames. [HTML artifacts](docs/rendering.md#html) run scripts in
 an isolated browser origin. Never store secrets in artifacts.
 
 ### Signed artifact links

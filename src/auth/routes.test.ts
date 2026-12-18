@@ -734,6 +734,39 @@ describe('with an owner password', () => {
     }
   });
 
+  // The viewer shows an artifact, but it is an owner page with links and a
+  // script of its own, so it refuses framing like the gallery.
+  it('refuses to let the image viewer be framed', async () => {
+    const image = await createImage();
+    const cookie = await logIn();
+
+    const res = await testApp.request(`/view/${image.id}`, { headers: { Cookie: cookie } });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+  });
+
+  it('sends a viewer request without a session to the login form', async () => {
+    const image = await createImage();
+
+    const res = await testApp.request(`/view/${image.id}`);
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe(
+      `/login?next=${encodeURIComponent(`/view/${image.id}`)}`,
+    );
+  });
+
+  it('refuses a download without a session or a signature for it', async () => {
+    const image = await createImage();
+
+    const res = await testApp.request(`/a/${image.id}/download`);
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toMatch(/^\/login\?next=/u);
+  });
+
   // Sandboxed HTML artifacts embed other artifacts, from an opaque origin.
   it('lets artifacts be framed', async () => {
     const artifact = await createText('embedded notes');

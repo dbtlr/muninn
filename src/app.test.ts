@@ -574,7 +574,8 @@ describe('binary artifacts in browser routes', () => {
     const body = await res.text();
 
     expect(res.status).toBe(200);
-    expect(body).toContain(`href="/a/${artifact.id}"`);
+    // An image card opens the in-app viewer; the raw link stays at /a/:id.
+    expect(body).toContain(`href="/view/${artifact.id}"`);
     expect(body).toContain('Binary Preview');
     expect(body).toContain('browser-files');
     expect(body).toContain('Browser binary fixture');
@@ -695,6 +696,150 @@ describe('binary artifacts in browser routes', () => {
     expect(res.headers.get('content-security-policy')).toBe(
       "default-src 'none'; style-src 'unsafe-inline'; sandbox",
     );
+  });
+});
+
+describe('the image viewer', () => {
+  let dataDir: string;
+  let service: ArtifactService;
+  let testApp: ReturnType<typeof createApp>;
+
+  beforeEach(async () => {
+    dataDir = await mkdtemp(join(tmpdir(), 'artifacts-viewer-'));
+    service = await createByteNativeArtifactService({
+      databasePath: join(dataDir, 'artifacts.db'),
+      filesDir: join(dataDir, 'artifacts'),
+    });
+    testApp = createApp({ artifacts: service, mcp: service });
+  });
+
+  afterEach(async () => {
+    await rm(dataDir, { force: true, recursive: true });
+  });
+
+  const PNG = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);
+
+  function createPng(title = 'Water tower sketch') {
+    return service.createArtifact({
+      content: PNG,
+      description: 'North elevation',
+      filename: 'tower.png',
+      mediaType: 'image/png',
+      project: 'oakdale signage',
+      title,
+    });
+  }
+
+  function createText() {
+    return service.createArtifact({
+      content: new TextEncoder().encode('plain notes'),
+      description: 'Notes',
+      mediaType: 'text/plain',
+      project: 'oakdale signage',
+      title: 'Notes',
+    });
+  }
+
+  it('frames an image in a page with breadcrumbs back to the boards', async () => {
+    const artifact = await createPng();
+
+    const res = await testApp.request(`/view/${artifact.id}`);
+    const body = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(body).toContain('<title>Water tower sketch · Muninn</title>');
+    expect(body).toContain('href="/"');
+    expect(body).toContain('href="/p/oakdale%20signage"');
+    expect(body).toContain('aria-current="page"');
+    expect(body).toContain(`src="/a/${artifact.id}"`);
+    expect(body).toContain('/assets/viewer.js');
+  });
+
+  it('offers the original, a download, and a close that leads to the project board', async () => {
+    const artifact = await createPng();
+
+    const body = await (await testApp.request(`/view/${artifact.id}`)).text();
+
+    expect(body).toContain(`href="/a/${artifact.id}"`);
+    expect(body).toContain(`href="/a/${artifact.id}/download"`);
+    expect(body).toMatch(/<a[^>]*href="\/p\/oakdale%20signage"[^>]*data-viewer-close/u);
+  });
+
+  it('escapes the title it shows', async () => {
+    const artifact = await createPng('<b>bold</b> & "quoted"');
+
+    const body = await (await testApp.request(`/view/${artifact.id}`)).text();
+
+    expect(body).not.toContain('<b>bold</b>');
+    expect(body).toContain('&lt;b&gt;bold&lt;/b&gt; &amp;');
+  });
+
+  it('sends an artifact that is not an image to its own page', async () => {
+    const artifact = await createText();
+
+    const res = await testApp.request(`/view/${artifact.id}`);
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe(`/a/${artifact.id}`);
+  });
+
+  it('returns the styled 404 for an unknown id', async () => {
+    const res = await testApp.request('/view/nope');
+
+    expect(res.status).toBe(404);
+    await expect(res.text()).resolves.toContain('Artifact not found');
+  });
+
+  it('keeps non-image cards linked to their own page', async () => {
+    const text = await createText();
+
+    const body = await (await testApp.request('/')).text();
+
+    expect(body).toContain(`href="/a/${text.id}"`);
+    expect(body).not.toContain(`href="/view/${text.id}"`);
+  });
+
+  describe('get /a/:id/download', () => {
+    it('returns the same bytes as an attachment', async () => {
+      const artifact = await createPng();
+
+      const res = await testApp.request(`/a/${artifact.id}/download`);
+
+      expect(res.status).toBe(200);
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(PNG);
+      expect(res.headers.get('content-type')).toBe('image/png');
+      expect(res.headers.get('content-disposition')).toBe(
+        `attachment; filename="tower.png"; filename*=UTF-8''tower.png`,
+      );
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    });
+
+    it('names a download that has no filename after its id and kind', async () => {
+      const artifact = await createText();
+
+      const res = await testApp.request(`/a/${artifact.id}/download`);
+
+      expect(res.status).toBe(200);
+      await expect(res.text()).resolves.toBe('plain notes');
+      expect(res.headers.get('content-disposition')).toBe(
+        `attachment; filename="${artifact.id}.txt"; filename*=UTF-8''${artifact.id}.txt`,
+      );
+    });
+
+    it('leaves the raw link inline', async () => {
+      const artifact = await createPng();
+
+      const res = await testApp.request(`/a/${artifact.id}`);
+
+      expect(res.headers.get('content-disposition')).toMatch(/^inline;/u);
+    });
+
+    it('returns 404 for an unknown id', async () => {
+      const res = await testApp.request('/a/nope/download');
+
+      expect(res.status).toBe(404);
+    });
   });
 });
 

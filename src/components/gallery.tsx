@@ -1,5 +1,6 @@
 import type { FC } from 'hono/jsx';
 
+import { opensInViewer } from '../artifacts/media.js';
 import type { Artifact } from '../data/store.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
@@ -12,6 +13,12 @@ export function projectHref(project: string): string {
 // The gallery's keyboard focus: a violet outline, lilac after dark.
 export const focusRing =
   'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-raven-link dark:focus-visible:outline-raven-violet';
+
+// An image card opens the in-app viewer; every other kind opens at its own
+// link, which stays the address that identifies the draft.
+function artifactHref(artifact: Pick<Artifact, 'id' | 'mediaType'>): string {
+  return opensInViewer(artifact.mediaType) ? `/view/${artifact.id}` : `/a/${artifact.id}`;
+}
 
 type GalleryProps = { artifacts: Artifact[]; emptyMessage: string };
 
@@ -34,7 +41,7 @@ export const ArtifactGallery: FC<GalleryProps> = ({ artifacts, emptyMessage }) =
     <ul class="grid grid-cols-1 gap-x-9 gap-y-12 py-6 sm:grid-cols-2 lg:grid-cols-3">
       {artifacts.map((artifact) => (
         <li key={artifact.id} class="group wrap-anywhere">
-          <a href={`/a/${artifact.id}`} class={`block ${focusRing}`}>
+          <a href={artifactHref(artifact)} class={`block ${focusRing}`}>
             <span class="block overflow-hidden rounded-md border border-raven-rule bg-raven-frame dark:border-raven-night-rule dark:bg-raven-night-frame">
               <img
                 src={`/a/${artifact.id}/thumb`}
