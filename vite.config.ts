@@ -70,6 +70,7 @@ export default defineConfig({
         mermaid: 'src/client/mermaid.ts',
         secret: 'src/client/secret.ts',
         styles: 'src/client/styles.css',
+        viewer: 'src/client/viewer.ts',
       },
       output: {
         // Fixed filenames (no content hash) so the server layout/artifact

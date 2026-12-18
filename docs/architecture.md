@@ -48,6 +48,11 @@ With login enabled, previews and embeds need temporary reads without an owner se
 Limit each [signed link](../SECURITY.md#signed-artifact-links) to one artifact.
 A signed page can contain separate signed links for its embeds.
 
+The [image viewer](rendering.md#the-image-viewer) at `/view/:id` is an owner page.
+Keep it outside `/a/`. Only artifact responses may appear in frames, because HTML artifacts
+embed them. The viewer loads the image from its `/a/:id` link, so it gives no access
+that the link does not give.
+
 [One-time secrets](../SECURITY.md#one-time-secrets) travel separately from artifacts.
 MCP coordinates transfers. The contents travel outside MCP. Protect handles like full view links.
 Only an explicit read consumes the secret. Opening the page must leave it available.

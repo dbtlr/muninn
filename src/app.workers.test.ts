@@ -51,6 +51,26 @@ describe('app on the Workers runtime', () => {
     await expect(res.text()).resolves.toContain('kept in R2');
   });
 
+  it('frames a stored image in the viewer and downloads it', async () => {
+    const { app, artifacts } = workerApp();
+    const artifact = await artifacts.createArtifact({
+      content: Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      description: 'worker image',
+      filename: 'tower.png',
+      mediaType: 'image/png',
+      project: 'workers',
+      title: 'Tower',
+    });
+
+    const viewer = await app.request(`/view/${artifact.id}`);
+    const download = await app.request(`/a/${artifact.id}/download`);
+
+    expect(viewer.status).toBe(200);
+    await expect(viewer.text()).resolves.toContain(`src="/a/${artifact.id}"`);
+    expect(download.status).toBe(200);
+    expect(download.headers.get('content-disposition')).toMatch(/^attachment;/u);
+  });
+
   it('answers an MCP initialize request', async () => {
     const res = await workerApp().app.request('/mcp', {
       body: JSON.stringify({

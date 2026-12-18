@@ -1,0 +1,153 @@
+// The image viewer's script (see components/viewer-page.tsx). The page works
+// without it: every crumb and action is a link. This adds Esc and a Close
+// that goes back to the gallery the viewer came from, the actual-size
+// toggle, the image's dimensions, and the loading and failed states.
+// viewer-controls.ts makes the decisions.
+
+import { closeAction, formatDimensions, offersActualSize } from './viewer-controls.js';
+
+const image = document.querySelector<HTMLImageElement>('[data-viewer-image]');
+const stage = document.querySelector<HTMLElement>('[data-viewer-stage]');
+const close = document.querySelector<HTMLAnchorElement>('[data-viewer-close]');
+const zoom = document.querySelector<HTMLButtonElement>('[data-viewer-zoom]');
+const size = document.querySelector<HTMLElement>('[data-viewer-size]');
+const loading = document.querySelector<HTMLElement>('[data-viewer-loading]');
+const failed = document.querySelector<HTMLElement>('[data-viewer-failed]');
+
+// Classes that fit the image to the stage. Actual size swaps them for
+// max-w-none, which also lifts Tailwind's base `img { max-width: 100% }`, so
+// the image shows at its intrinsic size and the stage scrolls.
+const FIT_CLASSES = ['max-h-full', 'max-w-full'];
+const ACTUAL_CLASSES = ['max-w-none'];
+
+function leave(): void {
+  if (close === null) {
+    return;
+  }
+  const action = closeAction({
+    fallbackHref: close.href,
+    historyLength: history.length,
+    origin: location.origin,
+    referrer: document.referrer,
+  });
+  if (action.kind === 'back') {
+    history.back();
+  } else {
+    location.assign(action.href);
+  }
+}
+
+function isActualSize(): boolean {
+  return zoom?.getAttribute('aria-pressed') === 'true';
+}
+
+function showActualSize(actual: boolean): void {
+  if (image === null || zoom === null) {
+    return;
+  }
+  for (const name of FIT_CLASSES) {
+    image.classList.toggle(name, !actual);
+  }
+  for (const name of ACTUAL_CLASSES) {
+    image.classList.toggle(name, actual);
+  }
+  image.classList.toggle('cursor-zoom-in', !actual);
+  image.classList.toggle('cursor-zoom-out', actual);
+  zoom.setAttribute('aria-pressed', String(actual));
+  zoom.title = actual ? 'Fit to window' : 'Actual size';
+  zoom.setAttribute('aria-label', zoom.title);
+  for (const icon of zoom.querySelectorAll<SVGElement>('[data-icon]')) {
+    icon.toggleAttribute('hidden', (icon.dataset.icon === 'fit') !== actual);
+  }
+  if (!actual) {
+    stage?.scrollTo({ left: 0, top: 0 });
+  }
+}
+
+// Offer actual size only while the fitted image is smaller than it is.
+function refreshZoom(): void {
+  if (image === null || zoom === null || isActualSize()) {
+    return;
+  }
+  const offered = offersActualSize({
+    natural: { height: image.naturalHeight, width: image.naturalWidth },
+    shown: { height: image.clientHeight, width: image.clientWidth },
+  });
+  zoom.hidden = !offered;
+  image.classList.toggle('cursor-zoom-in', offered);
+}
+
+function loaded(): void {
+  if (image === null) {
+    return;
+  }
+  if (loading !== null) {
+    loading.hidden = true;
+  }
+  if (size !== null && image.naturalWidth > 0) {
+    size.textContent = formatDimensions({
+      height: image.naturalHeight,
+      width: image.naturalWidth,
+    });
+    size.hidden = false;
+  }
+  refreshZoom();
+}
+
+function failedToLoad(): void {
+  if (image !== null) {
+    image.hidden = true;
+  }
+  if (loading !== null) {
+    loading.hidden = true;
+  }
+  if (failed !== null) {
+    failed.hidden = false;
+  }
+}
+
+close?.addEventListener('click', (event) => {
+  // A modified click keeps the browser's own behavior, such as a new tab.
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    return;
+  }
+  event.preventDefault();
+  leave();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !event.defaultPrevented) {
+    leave();
+  }
+});
+
+zoom?.addEventListener('click', () => {
+  showActualSize(!isActualSize());
+});
+
+image?.addEventListener('click', () => {
+  if (zoom !== null && !zoom.hidden) {
+    showActualSize(!isActualSize());
+  }
+});
+
+// decode() settles whether the image has already loaded or not, and rejects
+// when it cannot be shown.
+async function settleImage(shown: HTMLImageElement): Promise<void> {
+  if (loading !== null) {
+    loading.hidden = shown.complete;
+  }
+  try {
+    await shown.decode();
+  } catch {
+    failedToLoad();
+    return;
+  }
+  loaded();
+}
+
+if (image !== null) {
+  void settleImage(image);
+}
+
+window.addEventListener('resize', refreshZoom);

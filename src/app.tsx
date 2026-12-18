@@ -6,7 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 
 import { substituteEmbedReferences } from './artifacts/embeds.js';
 import { adaptLegacyArtifactStore } from './artifacts/legacy-adapter.js';
-import { legacyTypeFromMediaType } from './artifacts/media.js';
+import { legacyTypeFromMediaType, mediaDefinition, opensInViewer } from './artifacts/media.js';
 import type {
   ArtifactService,
   ArtifactStore,
@@ -20,6 +20,7 @@ import { HomePage } from './components/home-page.js';
 import { Layout } from './components/layout.js';
 import { NotFoundPage } from './components/not-found-page.js';
 import { ProjectPage } from './components/project-page.js';
+import { ViewerPage } from './components/viewer-page.js';
 import { buildIndexView, kindOf } from './index-view.js';
 import { createMcpServer } from './mcp/server.js';
 import { installSecretNoStore, installSecretRoutes } from './secrets/routes.js';
@@ -52,13 +53,15 @@ function matchesIfNoneMatch(header: string | undefined, etag: string): boolean {
   });
 }
 
-function contentDisposition(filename: string): string {
+// `inline` lets the browser show the file at its own link; `attachment`
+// saves it, for the viewer's Download action.
+function contentDisposition(filename: string, disposition: 'attachment' | 'inline'): string {
   const quoted = filename.replaceAll(/[^\x20-\x7e]/gu, '_').replaceAll('"', String.raw`\"`);
   const encoded = encodeURIComponent(filename).replaceAll(
     /['()*]/gu,
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
-  return `inline; filename="${quoted}"; filename*=UTF-8''${encoded}`;
+  return `${disposition}; filename="${quoted}"; filename*=UTF-8''${encoded}`;
 }
 
 function legacyArtifact(artifact: ArtifactWithContent): LegacyArtifactWithContent {
@@ -123,7 +126,7 @@ export function createApp(
     const artifacts = await services.artifacts.listArtifacts();
     const view = buildIndexView(artifacts, { kind: c.req.query('kind') });
     return c.html(
-      <Layout title="Muninn" wide>
+      <Layout title="Muninn" variant="gallery">
         <HomePage view={view} showLogOut={services.auth !== undefined} />
       </Layout>,
     );
@@ -148,7 +151,7 @@ export function createApp(
       { kind: c.req.query('kind') },
     );
     return c.html(
-      <Layout title={`${project} · Muninn`} wide>
+      <Layout title={`${project} · Muninn`} variant="gallery">
         <ProjectPage
           project={project}
           projects={projects}
@@ -183,6 +186,61 @@ export function createApp(
       return c.body(null, 304, headers);
     }
     return new Response(new Uint8Array(bytes).buffer, { headers, status: 200 });
+  });
+
+  // The viewer's Download action: the artifact's stored bytes, saved rather
+  // than shown. Every kind can be downloaded. An artifact stored without a
+  // filename (a text artifact from the MCP text tools) is named after its id
+  // and kind. The sandbox CSP keeps a downloaded HTML page from running here
+  // even if a browser chose to show it.
+  app.get('/a/:id/download', async (c) => {
+    const { artifacts } = await resolveServices();
+    const artifact = await artifacts.getArtifact(c.req.param('id'));
+    if (!artifact) {
+      return c.body(null, 404);
+    }
+    const definition = mediaDefinition(artifact.mediaType);
+    const filename = artifact.filename ?? `${artifact.id}.${definition.extension}`;
+    const contentType = artifact.mediaType.startsWith('text/')
+      ? `${artifact.mediaType}; charset=utf-8`
+      : artifact.mediaType;
+    return new Response(new Uint8Array(artifact.content).buffer, {
+      headers: {
+        'Cache-Control': 'no-cache',
+        'Content-Disposition': contentDisposition(filename, 'attachment'),
+        'Content-Length': String(artifact.content.byteLength),
+        'Content-Security-Policy': 'sandbox',
+        'Content-Type': contentType,
+        'X-Content-Type-Options': 'nosniff',
+      },
+      status: 200,
+    });
+  });
+
+  // The in-app viewer, which a gallery card opens for an image. It sits
+  // outside /a/, so it is an ordinary owner page: it needs a session when
+  // owner login is on and refuses to be framed (see denyFraming in
+  // auth/routes.tsx). Any other kind goes to its own link.
+  app.get('/view/:id', async (c) => {
+    const id = c.req.param('id');
+    const { artifacts } = await resolveServices();
+    const artifact = await artifacts.findArtifact(id);
+    if (!artifact) {
+      return c.html(
+        <Layout title="Artifact not found">
+          <NotFoundPage id={id} />
+        </Layout>,
+        404,
+      );
+    }
+    if (!opensInViewer(artifact.mediaType)) {
+      return c.redirect(`/a/${encodeURIComponent(id)}`, 302);
+    }
+    return c.html(
+      <Layout title={`${artifact.title} · Muninn`} variant="viewer">
+        <ViewerPage artifact={artifact} />
+      </Layout>,
+    );
   });
 
   // html artifacts are served as-is, inside the HTML_ARTIFACT_CSP sandbox.
@@ -243,7 +301,7 @@ export function createApp(
       const etag = etagOf(artifact.content);
       const headers: Record<string, string> = {
         'Cache-Control': 'no-cache',
-        'Content-Disposition': contentDisposition(artifact.filename!),
+        'Content-Disposition': contentDisposition(artifact.filename!, 'inline'),
         'Content-Length': String(artifact.content.byteLength),
         'Content-Type': artifact.mediaType,
         ETag: etag,

@@ -53,8 +53,8 @@ In either mode, `/mcp` accepts requests without an `Origin` header. If a client 
 it must match the request origin or the configured public origin. This rule blocks calls from
 other websites and sandboxed artifacts. It cannot authenticate a command-line client.
 
-With login enabled, other pages cannot frame the login, key management, or gallery pages.
-Artifacts can appear in frames. [HTML artifacts](docs/rendering.md#html) run scripts in
+With login enabled, other pages cannot frame the login, key management, gallery, or
+image viewer pages. Artifacts under `/a/` can appear in frames. [HTML artifacts](docs/rendering.md#html) run scripts in
 an isolated browser origin. Never store secrets in artifacts.
 
 ### Signed artifact links
