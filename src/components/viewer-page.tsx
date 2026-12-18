@@ -1,5 +1,6 @@
 import type { FC } from 'hono/jsx';
 
+import { HTML_SANDBOX_FLAGS, VIEWER_FRAME_QUERY } from '../artifacts/html-sandbox.js';
 import type { Artifact } from '../artifacts/types.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
@@ -42,20 +43,77 @@ const Icon: FC<{ hidden?: boolean; name: IconName }> = ({ hidden = false, name }
   </svg>
 );
 
-// The in-app viewer for an image artifact: one thin bar of breadcrumbs and
-// actions above the image. Every crumb and action is a plain link, so the
-// page works without its script. The script (client/viewer.ts) adds Esc and
-// a Close that goes back to the gallery it came from, the actual-size
-// toggle, the image's dimensions, and the loading and failed states.
+// The frame-tone stage both kinds share. The artifact sits on it, inset, with
+// a 1px rule, so its edge shows against the bar and the stage by day and
+// after dark, whatever the artifact's own background.
+const stage =
+  'relative flex min-h-0 flex-1 overflow-auto bg-raven-frame p-4 sm:p-6 dark:bg-raven-night-stage';
+const sheetRule = 'ring-1 ring-raven-rule dark:ring-white/10';
+
+const ImageStage: FC<{ alt: string; src: string }> = ({ alt, src }) => (
+  <main data-viewer-stage class={stage}>
+    <img
+      src={src}
+      alt={alt}
+      data-viewer-image
+      class={`m-auto block max-h-full max-w-full shrink-0 ${sheetRule}`}
+    />
+    <p
+      data-viewer-loading
+      hidden
+      class="absolute inset-0 m-auto h-fit text-center text-sm text-raven-meta dark:text-raven-night-meta"
+    >
+      Loading the image…
+    </p>
+    <p
+      data-viewer-failed
+      hidden
+      class="absolute inset-0 m-auto h-fit max-w-sm px-4 text-center text-[15px] text-raven-body dark:text-raven-night-body"
+    >
+      This image didn’t load. Open the original or download the file to try again.
+    </p>
+  </main>
+);
+
+// A PDF or HTML page fills the stage as a sheet. The frame loads /a/:id, the
+// same response the raw link serves. An HTML frame asks for it with its links
+// turned off (see withLinksDisabled), and also carries the sandbox that
+// response sets, so the frame grants nothing the header does not. A PDF
+// frame has no sandbox: browsers refuse to show a PDF in a sandboxed frame,
+// and the PDF response is frameable at its raw link already. The sheet is
+// white, as a page with no background of its own shows at its raw link.
+const PageStage: FC<{ sandbox: string | undefined; src: string; title: string }> = ({
+  sandbox,
+  src,
+  title,
+}) => (
+  <main data-viewer-stage class={stage}>
+    <iframe
+      src={src}
+      title={title}
+      sandbox={sandbox}
+      class={`block min-w-0 flex-1 self-stretch border-0 bg-white ${sheetRule}`}
+    />
+  </main>
+);
+
+// The in-app viewer: one thin bar of breadcrumbs and actions above the
+// artifact. Every crumb and action is a plain link, so the page works without
+// its script. The script (client/viewer.ts) adds Esc and a Close that goes
+// back to the gallery it came from, and for an image the actual-size toggle,
+// its dimensions, and the loading and failed states.
 //
-// The image loads from its own link, /a/:id, exactly as it would on its own:
-// an SVG shown through <img> never runs its scripts.
+// The artifact loads from its own link, /a/:id, exactly as it would on its
+// own, so the viewer adds no access: an SVG shown through <img> never runs
+// its scripts, and a PDF or HTML page is a frame of that response.
 export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
   const board = projectHref(artifact.project);
   const original = `/a/${artifact.id}`;
   const kind = kindOf(artifact.mediaType);
-  // An SVG has no fixed pixel size to report.
-  const hasPixelSize = artifact.mediaType !== 'image/svg+xml';
+  const isImage = artifact.mediaType.startsWith('image/');
+  const isHtml = artifact.mediaType === 'text/html';
+  // An SVG has no fixed pixel size to report, and a page has none at all.
+  const hasPixelSize = isImage && artifact.mediaType !== 'image/svg+xml';
 
   return (
     <>
@@ -93,18 +151,20 @@ export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
           <span>{formatDate(artifact.createdAt, 'short')}</span>
         </p>
         <div class="flex shrink-0 items-center sm:gap-0.5">
-          <button
-            type="button"
-            data-viewer-zoom
-            hidden
-            aria-pressed="false"
-            aria-label="Actual size"
-            title="Actual size"
-            class={`cursor-pointer ${action}`}
-          >
-            <Icon name="zoom" />
-            <Icon name="fit" hidden />
-          </button>
+          {isImage ? (
+            <button
+              type="button"
+              data-viewer-zoom
+              hidden
+              aria-pressed="false"
+              aria-label="Actual size"
+              title="Actual size"
+              class={`cursor-pointer ${action}`}
+            >
+              <Icon name="zoom" />
+              <Icon name="fit" hidden />
+            </button>
+          ) : null}
           <a href={original} aria-label="Open original" title="Open original" class={action}>
             <Icon name="open" />
           </a>
@@ -129,31 +189,15 @@ export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
           </a>
         </div>
       </header>
-      <main
-        data-viewer-stage
-        class="relative flex min-h-0 flex-1 overflow-auto bg-raven-frame p-4 sm:p-6 dark:bg-raven-night-stage"
-      >
-        <img
-          src={original}
-          alt={artifact.title}
-          data-viewer-image
-          class="m-auto block max-h-full max-w-full shrink-0 ring-1 ring-raven-rule dark:ring-white/10"
+      {isImage ? (
+        <ImageStage alt={artifact.title} src={original} />
+      ) : (
+        <PageStage
+          sandbox={isHtml ? HTML_SANDBOX_FLAGS : undefined}
+          src={isHtml ? `${original}?${VIEWER_FRAME_QUERY}` : original}
+          title={artifact.title}
         />
-        <p
-          data-viewer-loading
-          hidden
-          class="absolute inset-0 m-auto h-fit text-center text-sm text-raven-meta dark:text-raven-night-meta"
-        >
-          Loading the image…
-        </p>
-        <p
-          data-viewer-failed
-          hidden
-          class="absolute inset-0 m-auto h-fit max-w-sm px-4 text-center text-[15px] text-raven-body dark:text-raven-night-body"
-        >
-          This image didn’t load. Open the original or download the file to try again.
-        </p>
-      </main>
+      )}
       <script src={VIEWER_SCRIPT_SRC} type="module" />
     </>
   );

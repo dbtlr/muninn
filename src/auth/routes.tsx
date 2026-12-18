@@ -117,7 +117,8 @@ function markPrivate(res: Response): void {
 // App pages refuse every frame. A same-site page on another port or a
 // sibling subdomain gets the SameSite=Lax cookie, so it could otherwise frame
 // the key or logout forms and steer the owner's clicks. Artifacts under /a/
-// stay frameable, because sandboxed HTML artifacts embed them. A page with
+// stay frameable, because sandboxed HTML artifacts embed them and the viewer
+// at /view/:id frames PDF and HTML artifacts. A page with
 // its own policy that already refuses every frame, such as a secret page,
 // keeps that policy.
 function denyFraming(path: string, res: Response): void {

@@ -1,4 +1,4 @@
-// The decisions behind the image viewer's script (see viewer.ts), kept free
+// The decisions behind the viewer's script (see viewer.ts), kept free
 // of the DOM so they can be tested on their own.
 
 export type Size = { height: number; width: number };

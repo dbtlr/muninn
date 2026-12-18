@@ -221,7 +221,7 @@ describe('worker owner auth', () => {
     expect(res.headers.get('location')).toMatch(/^\/login/u);
   });
 
-  it('serves the image viewer to a session as an unframeable page', async () => {
+  it('serves the viewer to a session as an unframeable page', async () => {
     const testEnv = workerEnv();
     const { artifacts } = createWorkerServices(testEnv);
     const image = await artifacts.createArtifact({
@@ -239,10 +239,19 @@ describe('worker owner auth', () => {
       project: 'test',
       title: 'Notes',
     });
+    const page = await artifacts.createArtifact({
+      content: new TextEncoder().encode('<h1>Page</h1>'),
+      description: 'Page',
+      mediaType: 'text/html',
+      project: 'test',
+      title: 'Page',
+    });
     const cookie = await logIn(testEnv);
     const session = { headers: { Cookie: cookie } };
 
     const viewer = await call(`/view/${image.id}`, session, testEnv);
+    const pageViewer = await call(`/view/${page.id}`, session, testEnv);
+    const framedPage = await call(`/a/${page.id}?viewer`, session, testEnv);
     const missing = await call('/view/nope', session, testEnv);
     const other = await call(`/view/${text.id}`, session, testEnv);
     const raw = await call(`/a/${image.id}`, session, testEnv);
@@ -254,6 +263,13 @@ describe('worker owner auth', () => {
     expect(other.status).toBe(302);
     expect(other.headers.get('location')).toBe(`/a/${text.id}`);
     expect(raw.headers.get('content-disposition')).toMatch(/^inline;/u);
+    expect(pageViewer.status).toBe(200);
+    expect(pageViewer.headers.get('x-frame-options')).toBe('DENY');
+    await expect(pageViewer.text()).resolves.toMatch(
+      new RegExp(`<iframe[^>]*src="/a/${page.id}\\?viewer"[^>]*sandbox=`, 'u'),
+    );
+    expect(framedPage.headers.get('x-frame-options')).toBeNull();
+    expect(framedPage.headers.get('content-security-policy')).toMatch(/^sandbox /u);
   });
 
   it('logs in with the password and then serves the gallery', async () => {

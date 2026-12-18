@@ -36,11 +36,12 @@ revalidation and disables content sniffing. SVG files have an additional content
 A PDF cannot display inside a sandboxed frame, `embed`, or `object`.
 [Link to the PDF](publish.md#include-an-image-or-pdf) so the reader can open it directly.
 
-## The image viewer
+## The viewer
 
-A gallery card for a PNG, JPEG, GIF, WebP, or SVG file opens the image viewer at
-`/view/:id`. The viewer keeps the image inside Muninn. A thin bar above the image
-shows where it belongs and how to leave.
+A gallery card for an image, PDF, or HTML file opens the viewer at `/view/:id`.
+Images are PNG, JPEG, GIF, WebP, and SVG files. The viewer keeps the artifact inside
+Muninn. A thin bar above the artifact shows where it belongs and how to leave.
+Markdown and text cards still open at `/a/:id`.
 
 ```text
 [icon] / project / title        kind  size  date   [actual size] [original] [download] | [close]
@@ -54,9 +55,20 @@ shows where it belongs and how to leave.
   An artifact without a filename is saved as its id and kind, such as `abc123.txt`.
 - The image fits the window. Actual size shows it at its own size and lets the page scroll.
   This toggle appears only when the fitted image is smaller than the file.
+- A PDF or HTML artifact fills the window as a white sheet in a frame of `/a/:id`.
+  The bar shows its kind and date, with no actual size and no dimensions.
+
+The frame shows the same response as `/a/:id`. An HTML artifact keeps its sandbox, and
+the frame applies the same sandbox again. With owner login, its embeds are signed as
+they are at its own link. A PDF frame has no sandbox, because browsers do not show a PDF
+in a sandboxed frame.
+
+Links in an HTML artifact do nothing in the viewer. A followed link would load without
+your session and leave the bar naming the wrong draft. Use Open original to follow links.
 
 The viewer's script adds Esc, the history-aware close, the actual-size toggle, and the
-image's size. Without the script, every action is still a link.
+image's size. Without the script, every action is still a link. When focus is inside a
+PDF or HTML frame, Esc goes to that frame. Use Close in the bar instead.
 
 ## Embedded files with owner login
 
@@ -69,7 +81,8 @@ those references. A signed URL reads one artifact for 10 to 15 minutes.
 - Muninn checks `src`, `srcset`, `poster`, and `href` on `img`, `source`, `iframe`, `video`,
   `audio`, and `link` elements. This includes images in the rendered Markdown.
 - Scripts that build URLs and CSS `url()` references receive no signature.
-  Ordinary links still open through the reader's session.
+  Ordinary links at the artifact's own link still open through the reader's session.
+  In the viewer, links do nothing.
 
 Views in the same five-minute interval reuse signed URLs. A page opened with a signed
 URL also gets signed links for its embedded files.

@@ -14,8 +14,8 @@ export function projectHref(project: string): string {
 export const focusRing =
   'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-raven-link dark:focus-visible:outline-raven-violet';
 
-// An image card opens the in-app viewer; every other kind opens at its own
-// link, which stays the address that identifies the draft.
+// An image, PDF, or HTML card opens the in-app viewer; Markdown and text open
+// at their own link, which stays the address that identifies every draft.
 function artifactHref(artifact: Pick<Artifact, 'id' | 'mediaType'>): string {
   return opensInViewer(artifact.mediaType) ? `/view/${artifact.id}` : `/a/${artifact.id}`;
 }

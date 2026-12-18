@@ -7,7 +7,7 @@ const WORDMARK_PATH =
 
 // `a` links home, for the owner's pages; `h1` heads the login form; `p` is
 // for pages whose reader may have no session. Only the home link can drop the
-// name: `iconOnly` shows the app icon alone, at 24px, as the image viewer's
+// name: `iconOnly` shows the app icon alone, at 24px, as the viewer's
 // first breadcrumb, and the caller sizes its hit target.
 type BrandProps =
   | { class?: string; element: 'a'; iconOnly?: boolean }

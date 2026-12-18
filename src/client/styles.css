@@ -43,7 +43,7 @@
   --color-raven-night-rule: #373245;
   --color-raven-night-frame: #262237;
   --color-raven-violet: #c5acff;
-  /* The image viewer's stage after dark: a step below raven-night, so the
+  /* The viewer's stage after dark: a step below raven-night, so the
    * bar above it reads as chrome and a light image stands clear. */
   --color-raven-night-stage: #100e18;
 }

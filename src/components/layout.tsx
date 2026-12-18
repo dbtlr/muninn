@@ -4,7 +4,7 @@ const STYLESHEET_HREF = '/assets/app.css';
 
 // `gallery` is for the gallery pages, whose card grid needs the room and
 // which wear the Raven ink palette. `viewer` wears the same palette but fills
-// the window with no measure or padding, so the image viewer's bar and stage
+// the window with no measure or padding, so the viewer's bar and stage
 // reach every edge. `reading`, the default, keeps the narrower measure and
 // the reading palette, so a Markdown artifact looks as it always has.
 type LayoutVariant = 'gallery' | 'reading' | 'viewer';
