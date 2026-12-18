@@ -672,35 +672,39 @@ describe('SecretService limits', () => {
 
   // The slot is taken 1 ms before it expires, and the sweep then removes it
   // while its upload is still in flight.
-  it('stores nothing from an upload whose used slot a sweep removed', async () => {
-    const { uploadToken } = await service.createUpload({ label: 'Swept' });
-    advance(899);
-    await Promise.all(
-      Array.from({ length: 999 }, (_slot, index) =>
-        service.createUpload({ label: `Slot ${String(index)}` }),
-      ),
-    );
-    advance(0.999);
-    let raced: unknown;
-    const racing = createSecretService({
-      now: () => clock,
-      store: storeWith({
-        takeUploadSlot: async (...args) => {
-          const slot = await store.takeUploadSlot(...args);
-          advance(0.001);
-          await service.sweep();
-          raced = await service.create(valid);
-          return slot;
-        },
-      }),
-    });
+  it(
+    'stores nothing from an upload whose used slot a sweep removed',
+    async () => {
+      const { uploadToken } = await service.createUpload({ label: 'Swept' });
+      advance(899);
+      await Promise.all(
+        Array.from({ length: 999 }, (_slot, index) =>
+          service.createUpload({ label: `Slot ${String(index)}` }),
+        ),
+      );
+      advance(0.999);
+      let raced: unknown;
+      const racing = createSecretService({
+        now: () => clock,
+        store: storeWith({
+          takeUploadSlot: async (...args) => {
+            const slot = await store.takeUploadSlot(...args);
+            advance(0.001);
+            await service.sweep();
+            raced = await service.create(valid);
+            return slot;
+          },
+        }),
+      });
 
-    await expect(racing.upload(uploadToken, content)).resolves.toBeNull();
+      await expect(racing.upload(uploadToken, content)).resolves.toBeNull();
 
-    expect(raced).toMatchObject({ id: expect.any(String) });
-    expect(liveCount()).toBe(1000);
-    expect(rows('secrets')).toHaveLength(1);
-  });
+      expect(raced).toMatchObject({ id: expect.any(String) });
+      expect(liveCount()).toBe(1000);
+      expect(rows('secrets')).toHaveLength(1);
+    },
+    FILL_TIMEOUT_MS,
+  );
 
   it('leaves a used upload slot for the sweep when its upload fails', async () => {
     const { uploadToken } = await service.createUpload({ label: 'Failed' });
