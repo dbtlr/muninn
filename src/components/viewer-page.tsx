@@ -1,6 +1,6 @@
 import type { FC } from 'hono/jsx';
 
-import { HTML_SANDBOX_FLAGS } from '../artifacts/html-sandbox.js';
+import { HTML_SANDBOX_FLAGS, VIEWER_FRAME_QUERY } from '../artifacts/html-sandbox.js';
 import type { Artifact } from '../artifacts/types.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
@@ -76,8 +76,9 @@ const ImageStage: FC<{ alt: string; src: string }> = ({ alt, src }) => (
 );
 
 // A PDF or HTML page fills the stage as a sheet. The frame loads /a/:id, the
-// same response the raw link serves. An HTML frame also carries the sandbox
-// that response sets, so the frame grants nothing the header does not. A PDF
+// same response the raw link serves. An HTML frame asks for it with its links
+// turned off (see withLinksDisabled), and also carries the sandbox that
+// response sets, so the frame grants nothing the header does not. A PDF
 // frame has no sandbox: browsers refuse to show a PDF in a sandboxed frame,
 // and the PDF response is frameable at its raw link already. The sheet is
 // white, as a page with no background of its own shows at its raw link.
@@ -110,6 +111,7 @@ export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
   const original = `/a/${artifact.id}`;
   const kind = kindOf(artifact.mediaType);
   const isImage = artifact.mediaType.startsWith('image/');
+  const isHtml = artifact.mediaType === 'text/html';
   // An SVG has no fixed pixel size to report, and a page has none at all.
   const hasPixelSize = isImage && artifact.mediaType !== 'image/svg+xml';
 
@@ -191,8 +193,8 @@ export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
         <ImageStage alt={artifact.title} src={original} />
       ) : (
         <PageStage
-          sandbox={artifact.mediaType === 'text/html' ? HTML_SANDBOX_FLAGS : undefined}
-          src={original}
+          sandbox={isHtml ? HTML_SANDBOX_FLAGS : undefined}
+          src={isHtml ? `${original}?${VIEWER_FRAME_QUERY}` : original}
           title={artifact.title}
         />
       )}

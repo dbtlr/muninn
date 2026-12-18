@@ -765,9 +765,11 @@ describe('with an owner password', () => {
     const viewer = await (
       await testApp.request(`/view/${page.id}`, { headers: { Cookie: cookie } })
     ).text();
-    const framed = await testApp.request(`/a/${page.id}`, { headers: { Cookie: cookie } });
+    const framed = await testApp.request(`/a/${page.id}?viewer`, {
+      headers: { Cookie: cookie },
+    });
 
-    expect(viewer).toContain(`src="/a/${page.id}"`);
+    expect(viewer).toContain(`src="/a/${page.id}?viewer"`);
     expect(framed.status).toBe(200);
     expect(framed.headers.get('x-frame-options')).toBeNull();
     expect(framed.headers.get('content-security-policy')).toBe(

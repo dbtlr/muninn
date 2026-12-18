@@ -251,7 +251,7 @@ describe('worker owner auth', () => {
 
     const viewer = await call(`/view/${image.id}`, session, testEnv);
     const pageViewer = await call(`/view/${page.id}`, session, testEnv);
-    const framedPage = await call(`/a/${page.id}`, session, testEnv);
+    const framedPage = await call(`/a/${page.id}?viewer`, session, testEnv);
     const missing = await call('/view/nope', session, testEnv);
     const other = await call(`/view/${text.id}`, session, testEnv);
     const raw = await call(`/a/${image.id}`, session, testEnv);
@@ -266,7 +266,7 @@ describe('worker owner auth', () => {
     expect(pageViewer.status).toBe(200);
     expect(pageViewer.headers.get('x-frame-options')).toBe('DENY');
     await expect(pageViewer.text()).resolves.toMatch(
-      new RegExp(`<iframe[^>]*src="/a/${page.id}"[^>]*sandbox=`, 'u'),
+      new RegExp(`<iframe[^>]*src="/a/${page.id}\\?viewer"[^>]*sandbox=`, 'u'),
     );
     expect(framedPage.headers.get('x-frame-options')).toBeNull();
     expect(framedPage.headers.get('content-security-policy')).toMatch(/^sandbox /u);

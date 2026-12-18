@@ -63,6 +63,9 @@ the frame applies the same sandbox again. With owner login, its embeds are signe
 they are at its own link. A PDF frame has no sandbox, because browsers do not show a PDF
 in a sandboxed frame.
 
+Links in an HTML artifact do nothing in the viewer. A followed link would load without
+your session and leave the bar naming the wrong draft. Use Open original to follow links.
+
 The viewer's script adds Esc, the history-aware close, the actual-size toggle, and the
 image's size. Without the script, every action is still a link. When focus is inside a
 PDF or HTML frame, Esc goes to that frame. Use Close in the bar instead.
@@ -78,7 +81,8 @@ those references. A signed URL reads one artifact for 10 to 15 minutes.
 - Muninn checks `src`, `srcset`, `poster`, and `href` on `img`, `source`, `iframe`, `video`,
   `audio`, and `link` elements. This includes images in the rendered Markdown.
 - Scripts that build URLs and CSS `url()` references receive no signature.
-  Ordinary links still open through the reader's session.
+  Ordinary links at the artifact's own link still open through the reader's session.
+  In the viewer, links do nothing.
 
 Views in the same five-minute interval reuse signed URLs. A page opened with a signed
 URL also gets signed links for its embedded files.

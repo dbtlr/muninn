@@ -825,7 +825,7 @@ describe('the viewer', () => {
     const body = await (await testApp.request(`/view/${artifact.id}`)).text();
 
     const frame = frameOf(body);
-    expect(frame).toContain(`src="/a/${artifact.id}"`);
+    expect(frame).toContain(`src="/a/${artifact.id}?viewer"`);
     expect(frame).toContain(
       'sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals"',
     );
@@ -834,11 +834,37 @@ describe('the viewer', () => {
   it('keeps the sandbox CSP on the HTML response the viewer frames', async () => {
     const artifact = await createHtml();
 
-    const res = await testApp.request(`/a/${artifact.id}`);
+    const res = await testApp.request(`/a/${artifact.id}?viewer`);
 
     expect(res.headers.get('content-security-policy')).toBe(
       'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals',
     );
+  });
+
+  // A link followed inside the frame would leave the bar naming the wrong
+  // draft, lose the owner's session, and trap Close in the frame's history.
+  it('turns off links in the HTML it serves to the viewer, after the doctype', async () => {
+    const artifact = await createHtml();
+
+    const framed = await (await testApp.request(`/a/${artifact.id}?viewer`)).text();
+    const raw = await (await testApp.request(`/a/${artifact.id}`)).text();
+
+    expect(framed).toMatch(/^<!doctype html><script>[^<]*preventDefault[^<]*<\/script><h1>/u);
+    expect(raw).toBe('<!doctype html><h1>Dashboard</h1>');
+  });
+
+  it('turns off links in HTML that has no doctype', async () => {
+    const artifact = await service.createArtifact({
+      content: new TextEncoder().encode('<p><a href="/">home</a></p>'),
+      description: 'Fragment',
+      mediaType: 'text/html',
+      project: 'oakdale signage',
+      title: 'Fragment',
+    });
+
+    const framed = await (await testApp.request(`/a/${artifact.id}?viewer`)).text();
+
+    expect(framed).toMatch(/^<script>[^<]*preventDefault[^<]*<\/script><p><a href="\/">/u);
   });
 
   it('offers no actual size and no dimensions for a page', async () => {

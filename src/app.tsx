@@ -5,7 +5,11 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 
 import { substituteEmbedReferences } from './artifacts/embeds.js';
-import { HTML_ARTIFACT_CSP } from './artifacts/html-sandbox.js';
+import {
+  HTML_ARTIFACT_CSP,
+  VIEWER_FRAME_QUERY,
+  withLinksDisabled,
+} from './artifacts/html-sandbox.js';
 import { adaptLegacyArtifactStore } from './artifacts/legacy-adapter.js';
 import { legacyTypeFromMediaType, mediaDefinition, opensInViewer } from './artifacts/media.js';
 import type {
@@ -210,8 +214,8 @@ export function createApp(
   });
 
   // The in-app viewer, which a gallery card opens for an image, a PDF, or an
-  // HTML page. It sits outside /a/, so it is an ordinary owner page: it needs
-  // a session when owner login is on and refuses to be framed (see
+  // HTML page. It sits outside /a/, so it is an ordinary owner page: when
+  // owner login is on, it needs a session and refuses to be framed (see
   // denyFraming in auth/routes.tsx). Markdown and text go to their own link.
   app.get('/view/:id', async (c) => {
     const id = c.req.param('id');
@@ -317,7 +321,8 @@ export function createApp(
     const legacy = legacyArtifact(artifact);
     if (legacy.type === 'html') {
       const html = await signEmbeds(legacy.content);
-      return c.html(html, 200, { 'Content-Security-Policy': HTML_ARTIFACT_CSP });
+      const shown = c.req.query(VIEWER_FRAME_QUERY) === undefined ? html : withLinksDisabled(html);
+      return c.html(shown, 200, { 'Content-Security-Policy': HTML_ARTIFACT_CSP });
     }
     return c.html(
       <Layout title={legacy.title}>
