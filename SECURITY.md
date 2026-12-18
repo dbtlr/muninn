@@ -56,7 +56,8 @@ other websites and sandboxed artifacts. It cannot authenticate a command-line cl
 
 With login enabled, other pages cannot frame the login, key management, gallery, or
 viewer pages. Artifacts under `/a/` can appear in frames. The viewer frames a PDF or HTML
-artifact from its `/a/:id` link and keeps the response's own headers.
+artifact from its `/a/:id` link and keeps the response's own headers. It shows Markdown and
+text on its own page, from the same rendering as their `/a/:id` link.
 [HTML artifacts](docs/rendering.md#html) run scripts in an isolated browser origin, inside
 the viewer as well. Never store secrets in artifacts.
 

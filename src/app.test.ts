@@ -103,10 +103,10 @@ describe('homepage and project list', () => {
       expect(body).toMatch(
         /<source[^>]*srcset="\/assets\/raven-empty-dark\.svg"[^>]*media="\(prefers-color-scheme: dark\)"/u,
       );
-      expect(body).not.toContain('<a href="/a/');
+      expect(body).not.toContain('<a href="/view/');
     });
 
-    it('lists all artifacts newest-first with links to /a/:id and /p/:project', async () => {
+    it('lists all artifacts newest-first with links to the viewer and /p/:project', async () => {
       const first = await store.createArtifact({
         content: 'a',
         description: 'First one',
@@ -130,8 +130,8 @@ describe('homepage and project list', () => {
       // Newest first: second appears before first.
       expect(body.indexOf(second.title)).toBeLessThan(body.indexOf(first.title));
 
-      expect(body).toContain(`href="/a/${first.id}"`);
-      expect(body).toContain(`href="/a/${second.id}"`);
+      expect(body).toContain(`href="/view/${first.id}"`);
+      expect(body).toContain(`href="/view/${second.id}"`);
       expect(body).toContain('href="/p/artifacts"');
       // A project name with a space must be percent-encoded in the link.
       expect(body).toContain(`href="/p/${encodeURIComponent('side project')}"`);
@@ -183,8 +183,8 @@ describe('homepage and project list', () => {
 
       expect(res.status).toBe(200);
       const body = await res.text();
-      expect(body).toContain(`href="/a/${inProject.id}"`);
-      expect(body).not.toContain(`href="/a/${otherProject.id}"`);
+      expect(body).toContain(`href="/view/${inProject.id}"`);
+      expect(body).not.toContain(`href="/view/${otherProject.id}"`);
       expect(body).toContain('side project');
       expect(body).not.toContain('Other Project');
     });
@@ -202,7 +202,7 @@ describe('homepage and project list', () => {
 
       expect(res.status).toBe(200);
       const body = await res.text();
-      expect(body).toContain(`href="/a/${nested.id}"`);
+      expect(body).toContain(`href="/view/${nested.id}"`);
     });
 
     it('links back to all artifacts and shows the project name in the header', async () => {
@@ -372,7 +372,7 @@ describe('get /a/:id', () => {
     expect(body).not.toContain('<script');
   });
 
-  it('renders a table of contents between the metadata header and the content for 2+ headings', async () => {
+  it('renders the table of contents in a side column and folded below the header for 2+ headings', async () => {
     const artifact = await store.createArtifact({
       content: '# Title\n\n## Section One\n\ntext\n\n## Section Two\n\nmore text\n',
       description: 'Has multiple headings',
@@ -384,16 +384,17 @@ describe('get /a/:id', () => {
     const res = await testApp.request(`/a/${artifact.id}`);
 
     const body = await res.text();
-    expect(body).toContain('class="toc"');
     expect(body).toContain('href="#heading-section-one"');
     expect(body).toContain('href="#heading-section-two"');
-    // Between metadata header and content: the header's description text
-    // appears before the TOC, and the TOC appears before the rendered body.
+    // One copy in the side column a wide screen shows, ahead of the article.
+    const rail = /<aside class="reading-rail[^"]*">[\s\S]*?<\/aside>/u.exec(body)?.[0];
+    expect(rail).toContain('class="toc"');
+    // The other folds between the header and the text on a narrow screen.
     const descriptionIndex = body.indexOf('Has multiple headings');
-    const tocIndex = body.indexOf('class="toc"');
+    const foldIndex = body.indexOf('<details class="reading-fold');
     const contentIndex = body.indexOf('Section One</h2>');
-    expect(descriptionIndex).toBeLessThan(tocIndex);
-    expect(tocIndex).toBeLessThan(contentIndex);
+    expect(descriptionIndex).toBeLessThan(foldIndex);
+    expect(body.indexOf('class="toc"', foldIndex)).toBeLessThan(contentIndex);
   });
 
   it('omits the table of contents for an md page with fewer than 2 headings', async () => {
@@ -409,6 +410,30 @@ describe('get /a/:id', () => {
 
     const body = await res.text();
     expect(body).not.toContain('class="toc"');
+  });
+
+  it('reads an md artifact at its own link in Raven ink, with no viewer bar', async () => {
+    const artifact = await store.createArtifact({
+      content: '# Heading\n\nBody text.\n',
+      description: 'A short note',
+      project: 'display-route',
+      title: 'Bare Note',
+      type: 'md',
+    });
+
+    const body = await (await testApp.request(`/a/${artifact.id}`)).text();
+
+    expect(body).toMatch(/<body class="[^"]*bg-raven-paper/u);
+    expect(body).not.toContain('stone-50');
+    expect(body).toContain('class="reading-prose');
+    expect(body).toContain('href="/p/display-route"');
+    // The bar belongs to the viewer; a signed reader or the preview renderer
+    // may have no session, and the bar's links are the owner's.
+    expect(body).not.toContain('data-viewer-close');
+    expect(body).not.toContain('/assets/viewer.js');
+    // With fewer than two headings there is no side column or fold.
+    expect(body).not.toContain('reading-rail');
+    expect(body).not.toContain('reading-fold');
   });
 
   it('renders a txt artifact inside the layout, with content escaped', async () => {
@@ -427,6 +452,8 @@ describe('get /a/:id', () => {
     expect(body).toContain('My Text');
     expect(body).toContain('plain text with a &lt;tag&gt; in it');
     expect(body).not.toContain('plain text with a <tag> in it');
+    expect(body).toMatch(/<pre class="reading-text[^"]*">plain text/u);
+    expect(body).not.toContain('data-viewer-close');
   });
 
   it('returns a styled 404 for an unknown id', async () => {
@@ -915,13 +942,58 @@ describe('the viewer', () => {
     expect(body).toContain(`href="/view/${html.id}"`);
   });
 
-  it('sends an artifact the viewer does not frame to its own page', async () => {
-    const artifact = await createText();
+  function createMarkdown(content: string) {
+    return service.createArtifact({
+      content: new TextEncoder().encode(content),
+      description: 'Retry rules',
+      mediaType: 'text/markdown',
+      project: 'oakdale signage',
+      title: 'Queue notes',
+    });
+  }
+
+  it('reads a Markdown artifact on the page, below the bar', async () => {
+    const artifact = await createMarkdown(
+      '## Why\n\nBecause.\n\n## How\n\n```ts\nconst x = 1;\n```\n\n```mermaid\nflowchart TD\n  A --> B\n```\n',
+    );
 
     const res = await testApp.request(`/view/${artifact.id}`);
+    const body = await res.text();
 
-    expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe(`/a/${artifact.id}`);
+    expect(res.status).toBe(200);
+    expect(body).toContain('<title>Queue notes · Muninn</title>');
+    // The bar: crumbs back to the boards, the draft's own link, download, close.
+    expect(body).toContain('href="/p/oakdale%20signage"');
+    expect(body).toContain(`href="/a/${artifact.id}"`);
+    expect(body).toContain(`href="/a/${artifact.id}/download"`);
+    expect(body).toContain('data-viewer-close');
+    expect(body).toContain('<span class="font-mono text-xs">md</span>');
+    // The document itself, not a frame of it, with its contents and scripts.
+    expect(body).not.toContain('<iframe');
+    expect(body).not.toContain('data-viewer-zoom');
+    expect(body).toContain('Retry rules');
+    expect(body).toContain('<h2 id="heading-why">Why</h2>');
+    expect(body).toContain('reading-rail');
+    expect(body).toContain('<script src="/assets/highlight.js" type="module">');
+    expect(body).toContain('<script src="/assets/mermaid.js" type="module">');
+    expect(body).toContain('<script src="/assets/viewer.js" type="module">');
+  });
+
+  it('reads a text artifact on the page, escaped, below the bar', async () => {
+    const artifact = await service.createArtifact({
+      content: new TextEncoder().encode('a <tag> in notes'),
+      description: 'Notes',
+      mediaType: 'text/plain',
+      project: 'oakdale signage',
+      title: 'Notes',
+    });
+
+    const body = await (await testApp.request(`/view/${artifact.id}`)).text();
+
+    expect(body).toContain('data-viewer-close');
+    expect(body).toMatch(/<pre class="reading-text[^"]*">a &lt;tag&gt; in notes<\/pre>/u);
+    expect(body).not.toContain('<iframe');
+    expect(body).not.toContain('/assets/highlight.js');
   });
 
   it('returns the styled 404 for an unknown id', async () => {
@@ -931,13 +1003,14 @@ describe('the viewer', () => {
     await expect(res.text()).resolves.toContain('Artifact not found');
   });
 
-  it('keeps text cards linked to their own page', async () => {
+  it('links Markdown and text cards to the viewer', async () => {
     const text = await createText();
+    const notes = await createMarkdown('# Notes\n');
 
     const body = await (await testApp.request('/')).text();
 
-    expect(body).toContain(`href="/a/${text.id}"`);
-    expect(body).not.toContain(`href="/view/${text.id}"`);
+    expect(body).toContain(`href="/view/${text.id}"`);
+    expect(body).toContain(`href="/view/${notes.id}"`);
   });
 
   describe('get /a/:id/download', () => {

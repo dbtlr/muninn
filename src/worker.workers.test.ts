@@ -260,8 +260,9 @@ describe('worker owner auth', () => {
     expect(viewer.headers.get('x-frame-options')).toBe('DENY');
     expect(viewer.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
     expect(missing.status).toBe(404);
-    expect(other.status).toBe(302);
-    expect(other.headers.get('location')).toBe(`/a/${text.id}`);
+    expect(other.status).toBe(200);
+    expect(other.headers.get('x-frame-options')).toBe('DENY');
+    await expect(other.text()).resolves.toMatch(/<pre class="reading-text[^"]*">notes<\/pre>/u);
     expect(raw.headers.get('content-disposition')).toMatch(/^inline;/u);
     expect(pageViewer.status).toBe(200);
     expect(pageViewer.headers.get('x-frame-options')).toBe('DENY');

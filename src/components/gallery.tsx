@@ -1,6 +1,5 @@
 import type { FC } from 'hono/jsx';
 
-import { opensInViewer } from '../artifacts/media.js';
 import type { Artifact } from '../data/store.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
@@ -14,10 +13,10 @@ export function projectHref(project: string): string {
 export const focusRing =
   'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-raven-link dark:focus-visible:outline-raven-violet';
 
-// An image, PDF, or HTML card opens the in-app viewer; Markdown and text open
-// at their own link, which stays the address that identifies every draft.
-function artifactHref(artifact: Pick<Artifact, 'id' | 'mediaType'>): string {
-  return opensInViewer(artifact.mediaType) ? `/view/${artifact.id}` : `/a/${artifact.id}`;
+// Every card opens the in-app viewer. The draft's own link, /a/:id, stays
+// the address that identifies it; the viewer offers it as Open original.
+function artifactHref(artifact: Pick<Artifact, 'id'>): string {
+  return `/view/${artifact.id}`;
 }
 
 type GalleryProps = { artifacts: Artifact[]; emptyMessage: string };

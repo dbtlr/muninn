@@ -2,7 +2,8 @@
 // without it: every crumb and action is a link. This adds Esc and a Close
 // that goes back to the gallery the viewer came from, and for an image the
 // actual-size toggle, its dimensions, and the loading and failed states. A
-// PDF or HTML page has none of those elements, so only Esc and Close apply.
+// PDF, HTML page, Markdown document, or text file has none of those
+// elements, so only Esc and Close apply.
 // viewer-controls.ts makes the decisions.
 
 import {
@@ -138,13 +139,47 @@ function failedToLoad(): void {
   }
 }
 
+// A modified or middle click keeps the browser's own behavior, such as a
+// new tab.
+function isPlainClick(event: MouseEvent): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
 close?.addEventListener('click', (event) => {
-  // A modified click keeps the browser's own behavior, such as a new tab.
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+  if (!isPlainClick(event)) {
     return;
   }
   event.preventDefault();
   leave();
+});
+
+// A same-page link in a Markdown document, such as a contents entry, jumps
+// within the page. Followed as usual it would add a history entry, so Close,
+// which goes back, would only undo the jump. Every such jump, to a heading,
+// to the top, or to nothing, replaces this entry's address instead and keeps
+// its state, which holds the close marker. Focus moves to the target, as the
+// browser's own jump moves where the next Tab starts.
+stage?.addEventListener('click', (event) => {
+  const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+  if (!(link instanceof HTMLAnchorElement) || !isPlainClick(event)) {
+    return;
+  }
+  event.preventDefault();
+  history.replaceState(history.state, '', link.hash || '#');
+  const id = decodeURIComponent(link.hash.slice(1));
+  if (id === '' || id.toLowerCase() === 'top') {
+    stage.scrollTo({ top: 0 });
+    return;
+  }
+  const target = document.getElementById(id);
+  if (target === null) {
+    return;
+  }
+  if (!target.hasAttribute('tabindex')) {
+    target.tabIndex = -1;
+  }
+  target.focus({ preventScroll: true });
+  target.scrollIntoView();
 });
 
 document.addEventListener('keydown', (event) => {

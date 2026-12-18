@@ -736,13 +736,14 @@ describe('with an owner password', () => {
 
   // The viewer shows an artifact, but it is an owner page with links and a
   // script of its own, so it refuses framing like the gallery.
-  it('refuses to let the viewer be framed, for an image or a page', async () => {
+  it('refuses to let the viewer be framed, for an image, a page, or a document', async () => {
     const image = await createImage();
     const page = await createHtml('<h1>Page</h1>');
+    const notes = await createMarkdown('# Notes');
     const cookie = await logIn();
 
     const responses = await Promise.all(
-      [image, page].map(async (artifact) =>
+      [image, page, notes].map(async (artifact) =>
         testApp.request(`/view/${artifact.id}`, { headers: { Cookie: cookie } }),
       ),
     );
@@ -779,6 +780,23 @@ describe('with an owner password', () => {
       // The attribute escapes the query's ampersand.
       new RegExp(`src="/a/${image.id}${SIGNED_EMBED.replace('&', '&amp;')}"`, 'u'),
     );
+  });
+
+  // A Markdown document is read on the viewer page itself. Its embeds are
+  // signed as at its own link, so an image the page embeds in a frame, or a
+  // reader without the cookie, still loads.
+  it('signs a Markdown artifact’s embeds in the viewer, as at its own link', async () => {
+    const image = await createImage();
+    const notes = await createMarkdown(`![chart](/a/${image.id})`);
+    const cookie = await logIn();
+
+    const viewer = await (
+      await testApp.request(`/view/${notes.id}`, { headers: { Cookie: cookie } })
+    ).text();
+
+    const embed = sources(viewer).find((url) => url.includes(image.id));
+    expect(embed).toMatch(new RegExp(`^/a/${image.id}${SIGNED_EMBED}$`, 'u'));
+    expect((await testApp.request(embed!)).status).toBe(200);
   });
 
   it('sends a viewer request without a session to the login form', async () => {

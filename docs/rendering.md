@@ -12,6 +12,12 @@ a language such as `sh` or `ts`. Use `mermaid` for a diagram.
 
 Muninn displays plain text with its original spacing and line breaks.
 
+Both kinds use the gallery's colors, with serif body text. A Markdown page with two or
+more headings shows its contents beside the text on a screen 900px or wider. On a
+narrower screen, the contents fold under "On this page" above the text. Wide code blocks,
+tables, and diagrams scroll in their own box. A diagram stops shrinking at three quarters
+of its own width, so its labels stay readable on a phone.
+
 ## HTML
 
 An HTML artifact runs in a browser sandbox. Its scripts can run, but the browser gives
@@ -38,10 +44,9 @@ A PDF cannot display inside a sandboxed frame, `embed`, or `object`.
 
 ## The viewer
 
-A gallery card for an image, PDF, or HTML file opens the viewer at `/view/:id`.
-Images are PNG, JPEG, GIF, WebP, and SVG files. The viewer keeps the artifact inside
+Every gallery card opens the viewer at `/view/:id`. The viewer keeps the artifact inside
 Muninn. A thin bar above the artifact shows where it belongs and how to leave.
-Markdown and text cards still open at `/a/:id`.
+Images are PNG, JPEG, GIF, WebP, and SVG files.
 
 ```text
 [icon] / project / title        kind  size  date   [actual size] [original] [download] | [close]
@@ -57,6 +62,10 @@ Markdown and text cards still open at `/a/:id`.
   This toggle appears only when the fitted image is smaller than the file.
 - A PDF or HTML artifact fills the window as a white sheet in a frame of `/a/:id`.
   The bar shows its kind and date, with no actual size and no dimensions.
+- A Markdown or text artifact shows below the bar as the same page as `/a/:id`, with
+  no frame. Its links work as they do at its own link. With owner login, its embeds are
+  signed as they are at its own link. `/a/:id` shows no bar, because a signed reader or
+  the preview renderer may have no session.
 
 The frame shows the same response as `/a/:id`. An HTML artifact keeps its sandbox, and
 the frame applies the same sandbox again. With owner login, its embeds are signed as
@@ -82,7 +91,8 @@ those references. A signed URL reads one artifact for 10 to 15 minutes.
   `audio`, and `link` elements. This includes images in the rendered Markdown.
 - Scripts that build URLs and CSS `url()` references receive no signature.
   Ordinary links at the artifact's own link still open through the reader's session.
-  In the viewer, links do nothing.
+  In the viewer, links in an HTML artifact do nothing. Links in Markdown work as they do
+  at its own link.
 
 Views in the same five-minute interval reuse signed URLs. A page opened with a signed
 URL also gets signed links for its embedded files.

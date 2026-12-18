@@ -251,9 +251,9 @@ const markdownIt: MarkdownIt = new MarkdownIt({
 
 export type RenderedMarkdown = {
   // Whether any fence names a language the browser can highlight —
-  // artifact-page.tsx emits the client-side highlight <script> only then.
+  // reading-document.tsx emits the client-side highlight <script> only then.
   hasHighlightableCode: boolean;
-  // Whether any ```mermaid fence survived into the render — artifact-page.tsx
+  // Whether any ```mermaid fence survived into the render — reading-document.tsx
   // uses this to decide whether to emit the client-side mermaid <script> tag,
   // so pages without a diagram stay at zero client JS.
   hasMermaid: boolean;
@@ -266,7 +266,7 @@ export type RenderedMarkdown = {
 // Converts artifact markdown to an HTML string for server-side rendering,
 // alongside the document structure the route/page need to react to: whether
 // highlightable code or a mermaid diagram is present, and a table of contents.
-// Callers inject `html`/`toc` with hono's `raw()` — see artifact-page.tsx —
+// Callers inject `html`/`toc` with hono's `raw()` — see reading-document.tsx —
 // since this is the one place in the app that intentionally emits markup
 // built from artifact content rather than escaping it.
 //
