@@ -134,9 +134,8 @@ function storedBytes(value: string, what: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-// One-time secrets over a SecretStore (ADR-0008). Each secret is encrypted
-// under a fresh random key that only the caller receives. Every failed read
-// resolves null, whatever the reason.
+// Each secret has a fresh random key that only the caller receives.
+// An unavailable secret and a wrong key both resolve to null.
 export function createSecretService({
   now = () => new Date(),
   randomBytes = cryptoRandomBytes,

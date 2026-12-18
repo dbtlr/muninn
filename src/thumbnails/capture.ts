@@ -45,7 +45,7 @@ function imagePage(url: string): string {
 // JavaScript off (the first launch obligation above, backed by the context
 // setting in captureThumbnail), which removes that whole class. A
 // Markdown artifact's mermaid fences are drawn in a separate browser that
-// runs only Mermaid, with no network at all (ADR-0010), and swapped into the
+// runs only Mermaid, with no network at all, and swapped into the
 // page before the screenshot.
 //
 // What remains is declarative loads (img, iframe, stylesheet, meta refresh),

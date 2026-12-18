@@ -47,24 +47,21 @@ export function isOwnOrigin(origin: string, requestUrl: string): boolean {
   );
 }
 
-// The display route (/a/<id>) lands in a later task; this stays importable
-// from there too so both the MCP layer and that route build identical URLs.
+// Use the public address in links an agent hands to the owner.
 export function buildArtifactUrl(id: string): string {
   return `${resolvePublicBaseUrl()}/a/${id}`;
 }
 
-// A one-time secret's single-use upload URL (ADR-0008).
 export function buildSecretUploadUrl(uploadToken: string): string {
   return `${resolvePublicBaseUrl()}/s/upload/${uploadToken}`;
 }
 
-// A one-time secret's single-use download URL, from a claim (ADR-0008).
 export function buildSecretDownloadUrl(claimToken: string): string {
   return `${resolvePublicBaseUrl()}/s/download/${claimToken}`;
 }
 
-// A one-time secret's view link. The key is in the fragment, so a browser
-// never sends it to the server or puts it in a Referer.
+// The fragment keeps the key out of the initial request and the Referer.
+// The browser sends it only when the recipient chooses to reveal the secret.
 export function buildSecretViewUrl(id: string, key: string): string {
   return `${resolvePublicBaseUrl()}/s/${id}#${key}`;
 }

@@ -1,4 +1,4 @@
-// One-time secrets (ADR-0008). Times are ISO 8601 UTC strings, which sort as
+// One-time secrets. Times are ISO 8601 UTC strings, which sort as
 // text. Binary values in the store are base64url text, so every adapter binds
 // and reads plain strings.
 

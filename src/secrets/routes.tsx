@@ -166,7 +166,7 @@ function expiryChoice(value: unknown): number | undefined {
   return EXPIRY_CHOICES.find(({ seconds }) => String(seconds) === value)?.seconds;
 }
 
-// The one-time secret routes (ADR-0008). `resolveSecrets` resolves undefined
+// The one-time secret routes. `resolveSecrets` resolves undefined
 // when the app has no secret service; then every route here is a 404. With
 // owner auth on, the routes under /s/ need no session: see the exemptions in
 // auth/routes.tsx. The owner's /secrets/new does.
@@ -280,7 +280,7 @@ export function installSecretRoutes(
   installNewSecretRoutes(app, resolveSecrets);
 }
 
-// The owner's form for a new secret (ADR-0008). With owner auth on, it needs
+// The owner's form for a new secret. With owner auth on, it needs
 // the owner's session and the Origin rule like any other page; with auth off
 // it is open, like the rest of a trusted-network Muninn. The POST redirects
 // so a refresh repeats the GET, not the POST, and seals no second secret.

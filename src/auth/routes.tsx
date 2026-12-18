@@ -30,8 +30,8 @@ function isPublicPath(path: string): boolean {
   return path === '/login' || path.startsWith('/assets/') || ICON_PATHS.has(path);
 }
 
-// One-time secrets travel by capability, not session (ADR-0008). An upload
-// or download URL's token authorizes its POST, and curl sends no Origin, so
+// One-time transfers work without an owner session. An upload or download
+// URL's token authorizes its POST, and curl sends no Origin, so
 // it skips the Origin rule too. A view link's key, which only the page's
 // script holds, authorizes a reveal; the page and its Reveal POST need no
 // session, but the POST keeps the Origin rule. Each exemption is named

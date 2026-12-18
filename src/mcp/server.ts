@@ -176,8 +176,8 @@ const CLAIM_REFUSED =
   'No secret can be claimed with that handle: it is unknown, already read, expired, mistyped, ' +
   'or claimed too many times in the last few minutes. Ask the owner for a new secret.';
 
-// One-time secret tools (ADR-0008). None accepts or returns secret contents:
-// the agent moves the bytes with curl, outside its transcript.
+// Keep secret contents out of tool arguments and results. The agent
+// pipes the bytes through curl outside its transcript.
 function registerSecretTools(server: McpServer, secrets: SecretService): void {
   server.registerTool(
     'create_secret_upload',

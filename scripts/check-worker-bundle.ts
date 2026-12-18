@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { FORBIDDEN_MODULES } from '../src/worker-forbidden-modules.js';
 
 // Builds the Cloudflare Worker without deploying it and fails if its bundle
-// reaches a Node-only module (ADR-0009). It sees modules reachable through
+// reaches a Node-only module. It sees modules reachable through
 // static imports and dynamic imports of a literal specifier. It does not see
 // modules resolved at run time, such as through process.getBuiltinModule,
 // createRequire, or a computed import(). It exists to catch an accidental

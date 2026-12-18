@@ -82,5 +82,4 @@ Local Wrangler trusts a client-supplied `CF-Connecting-IP` header.
   Browser Rendering code. Browser Rendering has separate limits on launches and sessions.
 - The Worker stores rendered Markdown in R2 because the HTML can exceed the D1 row limit.
 
-See [Architecture](architecture.md) and the [Worker decision](decisions/0009-cloudflare-workers-profile.md)
-for the reasons behind these differences.
+See [Architecture](architecture.md) for the rules both runtimes share.

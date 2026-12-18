@@ -474,7 +474,7 @@ export async function executeDockerAction(
     return;
   }
   // Like the server, start refuses pre-rename variables on both paths, so a
-  // stale .env cannot start a container with owner auth off (ADR-0007).
+  // stale .env cannot start a container with owner auth off.
   if (action === 'start') {
     assertNoLegacyEnv(env);
   }

@@ -21,7 +21,7 @@ export type ThumbnailStore = {
 };
 
 // Draws a Markdown artifact's mermaid fences for its preview, in a browser of
-// its own with no network path (ADR-0010). The Node implementation is
+// its own with no network path. The Node implementation is
 // mermaid-renderer.ts; capture.ts swaps the drawings into the page.
 export type MermaidRenderer = {
   close: () => Promise<void>;

@@ -5,7 +5,7 @@ import { canCapture, captureThumbnail, MISSES_BEFORE_REPLACING } from './capture
 import { closeWhenCreated, ignoreFailure, untilAborted } from './settle.js';
 import type { ThumbnailRenderer, ThumbnailTarget } from './types.js';
 
-// The Worker's gallery preview renderer (ADR-0009), on Cloudflare Browser
+// The Worker's gallery preview renderer, on Cloudflare Browser
 // Rendering through @cloudflare/playwright. It hands each remote browser to
 // the shared render rules in capture.ts, which name two launch obligations.
 // Browser Rendering meets neither fully, so this records how each gap is
@@ -22,7 +22,7 @@ import type { ThumbnailRenderer, ThumbnailTarget } from './types.js';
 //   owner's session (`/logout`, `/keys*`, `/secrets/new`), an API key
 //   (`/mcp`), or an unguessable token or key (`/s/upload/*`,
 //   `/s/download/*`, `/s/*/reveal`). `POST /login` is the only one open to
-//   anyone, and it is limited per client address and in total (ADR-0005).
+//   anyone, and it is limited per client address and in total.
 //   So the script reaches what an anonymous internet client reaches, and the
 //   guardrails below keep it on the app's host.
 // - The network fence is hostname-only. Browser Rendering's guardrails are an

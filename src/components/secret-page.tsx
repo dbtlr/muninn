@@ -62,7 +62,7 @@ const Shell: FC<PropsWithChildren<{ data?: Record<string, string>; home?: boolea
 );
 
 // Read, expired, unknown, and malformed ids all get exactly this, so the
-// page never tells anyone whether an id existed (ADR-0008).
+// page never tells anyone whether an id existed.
 const UnavailableView: FC<{ hidden?: boolean }> = ({ hidden = false }) => (
   <section id="secret-unavailable" hidden={hidden}>
     <Seal tone="gone">
