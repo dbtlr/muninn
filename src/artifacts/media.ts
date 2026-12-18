@@ -90,13 +90,11 @@ export function mediaDefinition(mediaType: MediaType): MediaDefinition {
   return MEDIA_REGISTRY[mediaType];
 }
 
-// The kinds a gallery card opens in the in-app viewer (/view/:id) rather
-// than at their own link: images, and the PDF and HTML pages the viewer
-// frames. Markdown and text keep opening at /a/:id.
-export function opensInViewer(mediaType: MediaType): boolean {
-  return (
-    mediaType.startsWith('image/') || mediaType === 'application/pdf' || mediaType === 'text/html'
-  );
+// Markdown and text are read as a document page: the app renders them, at
+// their own link and in the viewer alike, rather than serving the file.
+export function isReadingKind(mediaType: MediaType): boolean {
+  const { renderingMode } = mediaDefinition(mediaType);
+  return renderingMode === 'markdown' || renderingMode === 'text';
 }
 
 export function mediaTypeFromLegacyType(type: LegacyArtifactType): MediaType {

@@ -5,9 +5,11 @@ const STYLESHEET_HREF = '/assets/app.css';
 // `gallery` is for the gallery pages, whose card grid needs the room and
 // which wear the Raven ink palette. `viewer` wears the same palette but fills
 // the window with no measure or padding, so the viewer's bar and stage
-// reach every edge. `reading`, the default, keeps the narrower measure and
-// the reading palette, so a Markdown artifact looks as it always has.
-type LayoutVariant = 'gallery' | 'reading' | 'viewer';
+// reach every edge. `document` is a Markdown or text artifact at its own
+// link: the Raven ink palette, with the reading page setting its own
+// measure. `reading`, the default, keeps the narrower measure and the older
+// stone palette for the login, key, secret, and not-found pages.
+type LayoutVariant = 'document' | 'gallery' | 'reading' | 'viewer';
 type LayoutProps = PropsWithChildren<{ title: string; variant?: LayoutVariant }>;
 
 // Both palettes live in the @theme block in client/styles.css. Neither is
@@ -19,6 +21,9 @@ const readingPalette = 'bg-stone-50 text-stone-900 dark:bg-ink-950 dark:text-ink
 
 const Body: FC<PropsWithChildren<{ variant: LayoutVariant }>> = ({ children, variant }) => {
   switch (variant) {
+    case 'document': {
+      return <body class={`min-h-screen antialiased ${galleryPalette}`}>{children}</body>;
+    }
     case 'gallery': {
       return (
         <body class={`min-h-screen antialiased ${galleryPalette}`}>
@@ -49,7 +54,7 @@ const Body: FC<PropsWithChildren<{ variant: LayoutVariant }>> = ({ children, var
 
 // Shared server-rendered shell. hono/jsx renders to a string on the server —
 // there is no hydration, and no client-side script here in the shell itself.
-// (ArtifactPage conditionally adds the locally-bundled highlight and mermaid
+// (ReadingDocument conditionally adds the locally-bundled highlight and mermaid
 // entries, only on md pages whose content actually needs them, SecretPage
 // adds the one-time secret page's script, and ViewerPage adds the viewer's.)
 export const Layout: FC<LayoutProps> = ({ title, variant = 'reading', children }) => (

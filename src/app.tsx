@@ -11,8 +11,9 @@ import {
   withLinksDisabled,
 } from './artifacts/html-sandbox.js';
 import { adaptLegacyArtifactStore } from './artifacts/legacy-adapter.js';
-import { legacyTypeFromMediaType, mediaDefinition, opensInViewer } from './artifacts/media.js';
+import { isReadingKind, legacyTypeFromMediaType, mediaDefinition } from './artifacts/media.js';
 import type {
+  Artifact,
   ArtifactService,
   ArtifactStore,
   ArtifactWithContent,
@@ -20,11 +21,12 @@ import type {
 } from './artifacts/types.js';
 import { installOwnerAuth } from './auth/routes.js';
 import { EMBED_URL_EXPIRY } from './auth/signed-urls.js';
-import { ArtifactPage } from './components/artifact-page.js';
 import { HomePage } from './components/home-page.js';
 import { Layout } from './components/layout.js';
 import { NotFoundPage } from './components/not-found-page.js';
 import { ProjectPage } from './components/project-page.js';
+import type { ReadingContent } from './components/reading-document.js';
+import { ReadingDocument } from './components/reading-document.js';
 import { ViewerPage } from './components/viewer-page.js';
 import { buildIndexView, kindOf } from './index-view.js';
 import { createMcpServer } from './mcp/server.js';
@@ -76,6 +78,44 @@ function legacyArtifact(artifact: ArtifactWithContent): LegacyArtifactWithConten
     content: new TextDecoder('utf-8', { fatal: true }).decode(artifact.content),
     type,
   };
+}
+
+// With owner auth on, each /a/:id URL that an artifact's template records in
+// `html` is replaced with one signed for this view: a frame in a sandboxed
+// page and the preview renderer read those embeds with no session.
+async function signedEmbeds(services: AppServices, id: string, html: string): Promise<string> {
+  const { artifacts, auth } = services;
+  if (auth === undefined) {
+    return html;
+  }
+  return substituteEmbedReferences(
+    html,
+    (await artifacts.getEmbedReferences(id)) ?? [],
+    (embedded) => auth.artifactUrls.signedPath(embedded, EMBED_URL_EXPIRY),
+  );
+}
+
+// What a Markdown or text artifact reads as, for its own link and the viewer
+// alike. Markdown comes from its stored rendering, with no parsing and no
+// read of the content bytes; text is its content. Null means it was removed
+// meanwhile. A row whose content file is missing makes getArtifact reject
+// (see artifacts/service.ts); that is deliberately left unguarded, so it
+// surfaces as a 500 rather than masquerading as an ordinary 404.
+async function readingContent(
+  services: AppServices,
+  artifact: Pick<Artifact, 'id' | 'mediaType'>,
+): Promise<ReadingContent | null> {
+  if (artifact.mediaType === 'text/markdown') {
+    const rendered = await services.artifacts.getRenderedMarkdown(artifact.id);
+    if (rendered === null) {
+      return null;
+    }
+    return {
+      rendered: { ...rendered, html: await signedEmbeds(services, artifact.id, rendered.html) },
+    };
+  }
+  const stored = await services.artifacts.getArtifact(artifact.id);
+  return stored === null ? null : { text: legacyArtifact(stored).content };
 }
 
 function suppliedServices(
@@ -213,28 +253,35 @@ export function createApp(
     });
   });
 
-  // The in-app viewer, which a gallery card opens for an image, a PDF, or an
-  // HTML page. It sits outside /a/, so it is an ordinary owner page: when
-  // owner login is on, it needs a session and refuses to be framed (see
-  // denyFraming in auth/routes.tsx). Markdown and text go to their own link.
+  // The in-app viewer, which every gallery card opens. It sits outside /a/,
+  // so it is an ordinary owner page: when owner login is on, it needs a
+  // session and refuses to be framed (see denyFraming in auth/routes.tsx).
+  // Markdown and text are read on the page itself, from the same rendering
+  // as their own link; every other kind loads from /a/:id.
   app.get('/view/:id', async (c) => {
     const id = c.req.param('id');
-    const { artifacts } = await resolveServices();
-    const artifact = await artifacts.findArtifact(id);
-    if (!artifact) {
-      return c.html(
+    const services = await resolveServices();
+    const notFound = () =>
+      c.html(
         <Layout title="Artifact not found">
           <NotFoundPage id={id} />
         </Layout>,
         404,
       );
+    const artifact = await services.artifacts.findArtifact(id);
+    if (!artifact) {
+      return notFound();
     }
-    if (!opensInViewer(artifact.mediaType)) {
-      return c.redirect(`/a/${encodeURIComponent(id)}`, 302);
+    let content: ReadingContent | undefined;
+    if (isReadingKind(artifact.mediaType)) {
+      content = (await readingContent(services, artifact)) ?? undefined;
+      if (content === undefined) {
+        return notFound();
+      }
     }
     return c.html(
       <Layout title={`${artifact.title} · Muninn`} variant="viewer">
-        <ViewerPage artifact={artifact} />
+        <ViewerPage artifact={artifact} content={content} />
       </Layout>,
     );
   });
@@ -243,26 +290,13 @@ export function createApp(
   // With owner auth on, the sandbox's own requests carry no session, so each
   // embedded /a/:id URL its template records is signed for this view; a
   // request that got here was already allowed to read the page, by session
-  // or by signature. md/txt render inside the standard Layout instead, md
-  // from its stored rendering, whose embeds are signed the same way: a frame
-  // in a sandboxed page and the preview renderer read it with no session. A
-  // row whose content file is missing makes getArtifact reject (see
-  // artifacts/service.ts) — that's deliberately left unguarded here too, so
-  // it surfaces as a 500 rather than masquerading as an ordinary 404. An md view reads its content only when the rendering
-  // must be made again.
+  // or by signature. md and txt render as a reading page with no viewer bar,
+  // since a signed reader or the preview renderer may have no session; md
+  // embeds are signed the same way (see readingContent).
   app.on(['GET', 'HEAD'], '/a/:id', async (c) => {
     const id = c.req.param('id');
-    const { artifacts, auth } = await resolveServices();
-    // With owner auth on, each /a/:id URL that this artifact's template
-    // records in `html` is replaced with one signed for this view.
-    const signEmbeds = async (html: string): Promise<string> =>
-      auth === undefined
-        ? html
-        : substituteEmbedReferences(
-            html,
-            (await artifacts.getEmbedReferences(id)) ?? [],
-            (embedded) => auth.artifactUrls.signedPath(embedded, EMBED_URL_EXPIRY),
-          );
+    const services = await resolveServices();
+    const { artifacts } = services;
     const notFound = () =>
       c.html(
         <Layout title="Artifact not found">
@@ -274,17 +308,14 @@ export function createApp(
     if (!found) {
       return notFound();
     }
-    // Markdown is served from its stored rendering: no parsing, and no read
-    // of the content bytes. Null here means it was removed meanwhile.
-    if (found.mediaType === 'text/markdown') {
-      const rendered = await artifacts.getRenderedMarkdown(id);
-      if (rendered === null) {
+    if (isReadingKind(found.mediaType)) {
+      const content = await readingContent(services, found);
+      if (content === null) {
         return notFound();
       }
-      const html = await signEmbeds(rendered.html);
       return c.html(
-        <Layout title={found.title}>
-          <ArtifactPage artifact={found} rendered={{ ...rendered, html }} />
+        <Layout title={found.title} variant="document">
+          <ReadingDocument artifact={found} content={content} />
         </Layout>,
       );
     }
@@ -318,17 +349,10 @@ export function createApp(
         },
       );
     }
-    const legacy = legacyArtifact(artifact);
-    if (legacy.type === 'html') {
-      const html = await signEmbeds(legacy.content);
-      const shown = c.req.query(VIEWER_FRAME_QUERY) === undefined ? html : withLinksDisabled(html);
-      return c.html(shown, 200, { 'Content-Security-Policy': HTML_ARTIFACT_CSP });
-    }
-    return c.html(
-      <Layout title={legacy.title}>
-        <ArtifactPage artifact={legacy} text={legacy.content} />
-      </Layout>,
-    );
+    // The only text kind left here is an HTML page.
+    const html = await signedEmbeds(services, id, legacyArtifact(artifact).content);
+    const shown = c.req.query(VIEWER_FRAME_QUERY) === undefined ? html : withLinksDisabled(html);
+    return c.html(shown, 200, { 'Content-Security-Policy': HTML_ARTIFACT_CSP });
   });
 
   // Stateless MCP: no sessionIdGenerator, so a fresh McpServer + transport is

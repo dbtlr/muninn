@@ -1,11 +1,14 @@
 import mermaid from 'mermaid';
 
+import { readableMinWidth } from './diagram-size.js';
+
 // One of the app's client-side scripts (with highlight.ts), loaded only on
 // pages whose rendered markdown actually contains a ```mermaid fence — see
-// `hasMermaid` in src/markdown.ts and its use in src/app.tsx. markdown.ts's
-// renderer already emitted each diagram's source, text-escaped, as
-// `<pre class="mermaid">`; mermaid's own `startOnLoad` scans the document for
-// exactly that selector and replaces each one with its rendered SVG.
+// `hasMermaid` in src/markdown.ts and its use in
+// src/components/reading-document.tsx. markdown.ts's renderer already
+// emitted each diagram's source, text-escaped, as `<pre class="mermaid">`;
+// `mermaid.run()` finds exactly that selector and replaces each one's
+// contents with its rendered SVG.
 //
 // Theme follows `prefers-color-scheme`, decided once at init rather than
 // re-rendering on a live scheme change — the rest of this app (shiki's dual
@@ -16,6 +19,16 @@ const prefersDark = globalThis.matchMedia('(prefers-color-scheme: dark)').matche
 
 mermaid.initialize({
   securityLevel: 'strict',
-  startOnLoad: true,
+  startOnLoad: false,
   theme: prefersDark ? 'dark' : 'default',
 });
+
+// Each diagram fits the column, but stops shrinking at a readable size and
+// scrolls in its own box past that (see diagram-size.ts and styles.css).
+await mermaid.run();
+for (const svg of document.querySelectorAll<SVGSVGElement>('.mermaid svg')) {
+  const minWidth = readableMinWidth(svg.style.maxWidth);
+  if (minWidth !== undefined) {
+    svg.style.minWidth = minWidth;
+  }
+}

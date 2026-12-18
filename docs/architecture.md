@@ -51,7 +51,9 @@ A signed page can contain separate signed links for its embeds.
 The [viewer](rendering.md#the-viewer) at `/view/:id` is an owner page.
 Keep it outside `/a/`. With owner login, only artifact responses under `/a/` may appear
 in frames, because HTML artifacts and the viewer frame them. The viewer loads each artifact
-from its `/a/:id` link, so it gives no access that the link does not give. Its HTML frame
+from its `/a/:id` link, so it gives no access that the link does not give. Markdown and
+text are read on the viewer page itself, from the same rendering that `/a/:id` shows.
+That rendering runs no artifact script. Its HTML frame
 repeats the response's sandbox. Its PDF frame has no sandbox, because browsers do not show
 a PDF in a sandboxed frame.
 

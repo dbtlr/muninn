@@ -2,7 +2,8 @@
 // without it: every crumb and action is a link. This adds Esc and a Close
 // that goes back to the gallery the viewer came from, and for an image the
 // actual-size toggle, its dimensions, and the loading and failed states. A
-// PDF or HTML page has none of those elements, so only Esc and Close apply.
+// PDF, HTML page, Markdown document, or text file has none of those
+// elements, so only Esc and Close apply.
 // viewer-controls.ts makes the decisions.
 
 import {

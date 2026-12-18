@@ -6,12 +6,17 @@ import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
 import { Brand } from './brand.js';
 import { focusRing, projectHref } from './gallery.js';
+import type { ReadingContent } from './reading-document.js';
+import { ReadingDocument } from './reading-document.js';
 
-// A fixed build-time path, like ArtifactPage's highlight and mermaid entries.
+// A fixed build-time path, like ReadingDocument's highlight and mermaid entries.
 const VIEWER_SCRIPT_SRC = '/assets/viewer.js';
 
+// A Markdown or text artifact comes with the content it reads as; the viewer
+// shows every other kind from its own link.
 type ViewerPageProps = {
-  artifact: Pick<Artifact, 'createdAt' | 'id' | 'mediaType' | 'project' | 'title'>;
+  artifact: Pick<Artifact, 'createdAt' | 'description' | 'id' | 'mediaType' | 'project' | 'title'>;
+  content?: ReadingContent;
 };
 
 // Every control is a 36px target, 42px on phones, as in the gallery header.
@@ -97,16 +102,28 @@ const PageStage: FC<{ sandbox: string | undefined; src: string; title: string }>
   </main>
 );
 
+// A Markdown or text artifact is read on the page itself, not in a frame: the
+// same reading page as its own link, on paper below the bar, scrolling as one
+// document. It runs no artifact script; its markup is the app's rendering.
+const ReadingStage: FC<
+  Required<Pick<ViewerPageProps, 'content'>> & Pick<ViewerPageProps, 'artifact'>
+> = ({ artifact, content }) => (
+  <main data-viewer-stage class="min-h-0 flex-1 overflow-auto bg-raven-paper dark:bg-raven-night">
+    <ReadingDocument artifact={artifact} content={content} />
+  </main>
+);
+
 // The in-app viewer: one thin bar of breadcrumbs and actions above the
 // artifact. Every crumb and action is a plain link, so the page works without
 // its script. The script (client/viewer.ts) adds Esc and a Close that goes
 // back to the gallery it came from, and for an image the actual-size toggle,
 // its dimensions, and the loading and failed states.
 //
-// The artifact loads from its own link, /a/:id, exactly as it would on its
-// own, so the viewer adds no access: an SVG shown through <img> never runs
-// its scripts, and a PDF or HTML page is a frame of that response.
-export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
+// The viewer adds no access. An image, PDF, or HTML page loads from its own
+// link, /a/:id, exactly as it would on its own: an SVG shown through <img>
+// never runs its scripts, and a PDF or HTML page is a frame of that response.
+// Markdown and text show the same rendering their own link shows.
+export const ViewerPage: FC<ViewerPageProps> = ({ artifact, content }) => {
   const board = projectHref(artifact.project);
   const original = `/a/${artifact.id}`;
   const kind = kindOf(artifact.mediaType);
@@ -114,6 +131,21 @@ export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
   const isHtml = artifact.mediaType === 'text/html';
   // An SVG has no fixed pixel size to report, and a page has none at all.
   const hasPixelSize = isImage && artifact.mediaType !== 'image/svg+xml';
+
+  let artifactStage;
+  if (content !== undefined) {
+    artifactStage = <ReadingStage artifact={artifact} content={content} />;
+  } else if (isImage) {
+    artifactStage = <ImageStage alt={artifact.title} src={original} />;
+  } else {
+    artifactStage = (
+      <PageStage
+        sandbox={isHtml ? HTML_SANDBOX_FLAGS : undefined}
+        src={isHtml ? `${original}?${VIEWER_FRAME_QUERY}` : original}
+        title={artifact.title}
+      />
+    );
+  }
 
   return (
     <>
@@ -189,15 +221,7 @@ export const ViewerPage: FC<ViewerPageProps> = ({ artifact }) => {
           </a>
         </div>
       </header>
-      {isImage ? (
-        <ImageStage alt={artifact.title} src={original} />
-      ) : (
-        <PageStage
-          sandbox={isHtml ? HTML_SANDBOX_FLAGS : undefined}
-          src={isHtml ? `${original}?${VIEWER_FRAME_QUERY}` : original}
-          title={artifact.title}
-        />
-      )}
+      {artifactStage}
       <script src={VIEWER_SCRIPT_SRC} type="module" />
     </>
   );
