@@ -139,13 +139,36 @@ function failedToLoad(): void {
   }
 }
 
+// A modified or middle click keeps the browser's own behavior, such as a
+// new tab.
+function isPlainClick(event: MouseEvent): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
 close?.addEventListener('click', (event) => {
-  // A modified click keeps the browser's own behavior, such as a new tab.
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+  if (!isPlainClick(event)) {
     return;
   }
   event.preventDefault();
   leave();
+});
+
+// A contents link in a Markdown document jumps within the page. Followed as
+// usual it would add a history entry, so Close, which goes back, would only
+// undo the jump. The jump replaces this entry's address instead and keeps
+// its state, which holds the close marker.
+stage?.addEventListener('click', (event) => {
+  const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+  if (!(link instanceof HTMLAnchorElement) || !isPlainClick(event)) {
+    return;
+  }
+  const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+  if (target === null) {
+    return;
+  }
+  event.preventDefault();
+  target.scrollIntoView();
+  history.replaceState(history.state, '', link.hash);
 });
 
 document.addEventListener('keydown', (event) => {

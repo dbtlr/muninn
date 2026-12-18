@@ -91,7 +91,8 @@ those references. A signed URL reads one artifact for 10 to 15 minutes.
   `audio`, and `link` elements. This includes images in the rendered Markdown.
 - Scripts that build URLs and CSS `url()` references receive no signature.
   Ordinary links at the artifact's own link still open through the reader's session.
-  In the viewer, links do nothing.
+  In the viewer, links in an HTML artifact do nothing. Links in Markdown work as they do
+  at its own link.
 
 Views in the same five-minute interval reuse signed URLs. A page opened with a signed
 URL also gets signed links for its embedded files.
