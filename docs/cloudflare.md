@@ -50,7 +50,8 @@ pnpm worker:deploy
 
 Wrangler provisions the named queue and connects the Worker as its producer and consumer.
 On the first deployment, Wrangler also creates the R2 bucket `muninn-muninn-bucket`.
-It keeps the bucket binding on later deployments without writing the bucket name to the config file.
+An interactive deployment can write the bucket name into the configuration.
+Later deployments retain the existing binding even if the configuration omits the name.
 
 Set both values as secrets. Wrangler replaces ordinary variables that the config file omits.
 
@@ -81,6 +82,10 @@ and the queue backlog. You do not need to republish existing files.
 The queue carries only artifact IDs. The consumer renders one file at a time,
 reuses a browser session across a batch, and saves JPEGs in R2. If the browser
 service is unavailable, the queue retries the affected message up to three times.
+
+The scheduled scan checks for missing JPEGs independently of queue retries.
+If a file repeatedly fails to render, each ten-minute scan can queue it again.
+These attempts can continue to incur Browser Rendering charges.
 See [Troubleshooting](troubleshooting.md#an-image-or-preview-is-missing) if placeholders persist.
 
 ## Test locally

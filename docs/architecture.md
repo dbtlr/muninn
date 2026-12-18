@@ -60,6 +60,10 @@ Node.js disables page scripts at browser launch. Only diagram text goes to the s
 Mermaid renderer. Its [network isolation](../src/thumbnails/mermaid-renderer.test.ts)
 must hold even if the rendering library runs untrusted code.
 
+On the Worker, sandboxed frames can run scripts before Browser Rendering disables them.
+The browser receives only signed read links. Its network controls restrict connections
+by hostname, so the [Worker needs its own hostname](cloudflare.md).
+
 ## Where the code lives
 
 ```text

@@ -11,8 +11,8 @@
   "compatibility_date": "2026-08-15",
   "compatibility_flags": ["nodejs_compat"],
   // No database_id or bucket_name. `wrangler d1 create --update-config`
-  // writes the database ID here. The first deploy creates the bucket and
-  // writes no name back; later deploys keep the deployed Worker's bucket.
+  // writes the database ID here. An interactive deploy can write back
+  // the provisioned bucket name. Later deploys can inherit the binding.
   "d1_databases": [
     {
       "binding": "MUNINN_DB",
