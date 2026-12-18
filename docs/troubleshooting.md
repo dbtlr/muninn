@@ -59,9 +59,14 @@ are valid. Setting them again does not remove a legacy binding.
 Open the artifact itself first. If you removed the image, publish a new image and a new
 document that uses its URL. If login is on, [check the URL format](rendering.md#embedded-files-with-owner-login).
 
-If only the preview is missing, check the server logs for Chromium errors.
-On Node.js, set `MUNINN_CHROMIUM_PATH` if the browser is outside the usual locations.
-Restart the server to retry missing previews. PDFs and Worker deployments can show
-[placeholders](rendering.md#gallery-previews).
+If the original opens, refresh the gallery before uploading another copy.
+PDFs always use [placeholders](rendering.md#gallery-previews).
+
+- On Node.js, check the server logs for Chromium errors. If necessary, set
+  `MUNINN_CHROMIUM_PATH`. Restart the server to retry missing previews.
+- On [Cloudflare](cloudflare.md#check-gallery-previews), check the queue backlog and Worker logs.
+  Verify that the producer and consumer use the same queue. Check Browser Rendering
+  limits and confirm that `MUNINN_PUBLIC_BASE_URL` reaches this Worker.
+  The scheduled scan queues missing previews every 10 minutes.
 
 [All guides](README.md)

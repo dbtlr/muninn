@@ -23,7 +23,21 @@
     },
   ],
   "r2_buckets": [{ "binding": "MUNINN_BUCKET" }],
-  // Browser Rendering binding. The Worker only serves stored previews.
+  // One consumer invocation at a time avoids competing launches. Each
+  // batch shares a browser session and processes its messages serially.
+  "queues": {
+    "producers": [{ "binding": "MUNINN_THUMBNAILS", "queue": "muninn-thumbnails" }],
+    "consumers": [
+      {
+        "queue": "muninn-thumbnails",
+        "max_concurrency": 1,
+        "max_batch_size": 5,
+        "max_batch_timeout": 2,
+        "max_retries": 3,
+        "retry_delay": 60,
+      },
+    ],
+  },
   "browser": { "binding": "BROWSER" },
   // The Vite build output, served without auth. It holds only the stylesheet,
   // the client scripts, the icons, and Mermaid's single-file bundle for the
@@ -35,6 +49,6 @@
   // public. The Worker maps /assets/* and /favicon.ico onto the same files
   // (src/worker-static-files.ts).
   "assets": { "binding": "ASSETS", "directory": "./dist/public" },
-  // Sweeps expired one-time secrets, as Node's 10-minute timer does.
+  // Sweep expired secrets and queue missing gallery previews.
   "triggers": { "crons": ["*/10 * * * *"] },
 }

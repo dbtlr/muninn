@@ -5,7 +5,7 @@ declare module 'cloudflare:workers' {
   import type { D1Migration } from '@cloudflare/vitest-pool-workers';
 
   import type { D1DatabaseBinding } from './data/d1-database.js';
-  import type { ListableR2Bucket } from './data/r2-bucket.test-support.js';
+  import type { ListableR2Bucket } from './data/r2-bucket.js';
 
   export const env: {
     MUNINN_BUCKET: ListableR2Bucket;

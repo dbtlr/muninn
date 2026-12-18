@@ -4,6 +4,8 @@ import { currentEnvName } from './legacy-env.js';
 import { WorkerConfigError, createWorkerServices } from './worker-services.js';
 import type { WorkerEnv, WorkerServices } from './worker-services.js';
 import { workerStaticFiles } from './worker-static-files.js';
+import { backfillPreviews, renderBatch } from './worker-thumbnails.js';
+import type { PreviewBatch } from './worker-thumbnails.js';
 
 // Keep this entry and its worker-*.ts dependencies out of the Node build.
 //
@@ -87,13 +89,23 @@ const worker = {
     return app.fetch(request, env);
   },
 
-  // The Cron Trigger in wrangler.jsonc, every 10 minutes like Node's timer:
-  // removes expired one-time secrets, upload slots, and claims. The sweep is
-  // awaited rather than passed to waitUntil, so a failure fails this run and
-  // shows in the Worker's logs; the rows it missed stay unreadable, since
-  // every read checks expiry itself. Misconfigured settings throw here.
+  async queue(batch: PreviewBatch, env: WorkerEnv): Promise<void> {
+    await renderBatch(batch, env, workerServices(env));
+  },
+
+  // Keep expiry cleanup independent of preview delivery. Wait for both
+  // jobs even if one fails, then surface failures in the scheduled run.
   async scheduled(_controller: unknown, env: WorkerEnv, _ctx: WorkerContext): Promise<void> {
-    await workerServices(env).secrets.sweep();
+    const services = workerServices(env);
+    const jobs = await Promise.allSettled([
+      services.secrets.sweep(),
+      backfillPreviews(services, env.MUNINN_THUMBNAILS),
+    ]);
+    for (const job of jobs) {
+      if (job.status === 'rejected') {
+        throw job.reason;
+      }
+    }
   },
 };
 
