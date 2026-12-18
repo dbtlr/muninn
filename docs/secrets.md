@@ -88,5 +88,5 @@ After cleanup, the status becomes `unknown`.
 If the page says **Nothing to reveal**, the link is unknown, expired, or already used.
 Ask the sender for a new link.
 
-See [How Muninn protects secrets](decisions/0008-one-time-secrets.md) and the
+See [How Muninn protects secrets](../SECURITY.md#one-time-secrets) and the
 [MCP tool reference](mcp.md#one-time-secret-tools).

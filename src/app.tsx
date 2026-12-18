@@ -34,7 +34,7 @@ const MAX_MCP_BODY_BYTES = 16 * 1024 * 1024;
 // responses, and without allow-forms they cannot submit forms to it. Their
 // requests carry `Origin: null`, which /mcp refuses (see the /mcp route).
 // They may open new windows, which load as ordinary pages outside the
-// sandbox, and show alert, confirm, and prompt dialogs. See ADR-0006.
+// sandbox, and show alert, confirm, and prompt dialogs.
 const HTML_ARTIFACT_CSP =
   'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals';
 

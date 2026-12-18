@@ -1,5 +1,4 @@
-// The Cloudflare Workers profile (ADR-0009). src/worker.ts is the entry; the
-// Node profile ignores this file. Settings are not committed: the owner
+// The Worker starts in src/worker.ts. Node ignores this file. The owner
 // password and the public base URL are both secrets (`wrangler secret put
 // MUNINN_OWNER_PASSWORD`, `wrangler secret put MUNINN_PUBLIC_BASE_URL`), since
 // `wrangler deploy` drops variables this file does not list, and the Worker
@@ -24,9 +23,7 @@
     },
   ],
   "r2_buckets": [{ "binding": "MUNINN_BUCKET" }],
-  // Cloudflare Browser Rendering, for gallery previews. The renderer
-  // (src/thumbnails/browser-rendering-renderer.ts) exists, but nothing calls
-  // it yet; the next task wires it to the Worker.
+  // Browser Rendering binding. The Worker only serves stored previews.
   "browser": { "binding": "BROWSER" },
   // The Vite build output, served without auth. It holds only the stylesheet,
   // the client scripts, the icons, and Mermaid's single-file bundle for the

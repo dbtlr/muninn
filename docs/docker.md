@@ -113,8 +113,7 @@ The stop command takes the Compose project down. For a restore,
 
 ## Upgrade from Artifacts
 
-The [rename to Muninn](decisions/0007-rename-to-muninn.md) kept the existing volume names,
-database file, MCP tool names, and artifact paths.
+Muninn uses the same volume names, database file, MCP tool names, and artifact paths as Artifacts.
 
 1. Check that the old `artifacts` container belongs to this installation.
 2. Stop the old container.

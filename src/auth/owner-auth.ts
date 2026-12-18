@@ -6,15 +6,12 @@ import type { ApiKeySummary, LoginAttemptCount, OwnerAuthStore } from './types.j
 
 // A session lasts a fixed 7 days from login; using it does not extend it.
 export const SESSION_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
-// At most LOGIN_ATTEMPT_LIMIT login attempts, right or wrong, from one client
-// address in any rolling window, so one address cannot lock the owner out
-// from another. LOGIN_ATTEMPT_TOTAL_LIMIT caps every address together, which
-// bounds guesses from many addresses to under 10,000 a day (ADR-0005).
+// The per-address limit keeps one client from locking out every other
+// address. The total limit bounds guesses spread across many addresses.
 export const LOGIN_ATTEMPT_LIMIT = 10;
 export const LOGIN_ATTEMPT_TOTAL_LIMIT = 100;
 export const LOGIN_ATTEMPT_WINDOW_SECONDS = 15 * 60;
-// With guesses bounded as above, a password of this many characters cannot
-// be guessed online.
+// The owner still needs a random password. Length alone cannot ensure that.
 export const OWNER_PASSWORD_MIN_LENGTH = 16;
 // A key's last use is written at most once in this many seconds, so a busy
 // agent does not write to the database on every /mcp request.

@@ -1,21 +1,18 @@
 # Work on Muninn
 
-Muninn is unversioned pre-alpha software. Keep changes small. Record decisions that are hard
-to reverse in [docs/decisions](docs/decisions/README.md).
+Muninn is unversioned pre-alpha software. Keep changes small. Check plans and reviews
+against the [product principles](docs/principles.md) and [architecture](docs/architecture.md).
+
+Add a principle only when it settles a recurring choice between reasonable alternatives.
+Document a constraint when the code alone leaves its purpose unclear. Keep each rule in one
+place. Agree on changes to these rules and update them in place with the work they govern.
 
 ## Preserve the security model
 
-On Node.js, an unset `MUNINN_OWNER_PASSWORD` means no authentication. Preserve this behavior
-for trusted networks. Setting the password enables [single-owner login](docs/decisions/0001-opt-in-owner-auth.md).
-The [Cloudflare Worker](docs/decisions/0009-cloudflare-workers-profile.md) always requires it.
-
-Treat `src/auth/` and `src/secrets/` as security code. Read the
-[one-time secret decision](docs/decisions/0008-one-time-secrets.md) before changing transfers.
-
-The owner's agents publish most artifacts. Consider compromised third-party scripts and
-untrusted text in generated HTML. For internet access, check login, `/mcp`, and misuse of
-signed URLs for file hosting. Prefer the simpler option when extra protection helps only
-against a hostile author.
+Treat `src/auth/` and `src/secrets/` as security code. Check both runtimes against the
+[access rules](SECURITY.md#access-with-owner-login), including login, `/mcp`, and signed URLs.
+Before changing transfers, read the [one-time secret policy](SECURITY.md#one-time-secrets)
+and [transfer guide](docs/secrets.md).
 
 ## Write documentation
 

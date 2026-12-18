@@ -1,7 +1,7 @@
 # How Muninn stores and serves artifacts
 
-Muninn has one TypeScript package and two entry points. Each entry point connects the
-same Hono application to its own storage services.
+Node.js and Cloudflare Workers share one application. Keep artifact behavior consistent
+across runtimes. Put platform differences in entry points and adapters.
 
 ```mermaid
 flowchart TD
@@ -16,34 +16,50 @@ flowchart TD
     F -->|"Worker"| R["R2"]
 ```
 
-The entry point selects the storage services. Node.js uses SQLite and files on disk.
-The Worker uses D1 and R2. You cannot switch stores with a configuration setting.
+Node.js uses SQLite and files on disk. The Worker uses D1 and R2.
+Both run the same storage contract tests. The [Worker bundle check](development.md#run-the-checks)
+catches Node-only imports that runtime stubs can hide.
 
 ## Why the database and files belong together
 
-A database row describes an artifact. The content store holds the original bytes.
-The MCP adapter decodes base64 before it passes a binary file to the service.
+A database row describes an immutable file. A collection groups independent files.
+Removing a document leaves its images and other revisions intact.
 
-On creation, Muninn writes the file before it adds the row. On removal, it deletes the
-row first. This order keeps the gallery from listing a file that Muninn has already deleted.
-It also explains why a [backup](backups.md) needs both stores from the same point in time.
-
-Artifacts never change after publication. Each revision has a new ID. A collection is
-an optional name on each artifact. Removing a document leaves the other members intact.
+Write the file before adding the row. Remove the row before deleting the file.
+If the database write has an unknown outcome, keep the file. An orphan stays invisible.
+A row without its file gives the reader a broken link. The [service tests](../src/artifacts/service.test.ts)
+check this order. A [backup](backups.md) needs both stores from the same point in time.
 
 ## What Muninn can rebuild
 
-Muninn stores the HTML it generates from Markdown. Node.js keeps the HTML in SQLite.
-The Worker puts it in R2 because a rendering can exceed the size of a D1 row.
-Both databases store the positions of [embedded files](rendering.md#embedded-files-with-owner-login).
+The original bytes are authoritative. Muninn can rebuild rendered Markdown,
+[embedded file positions](rendering.md#embedded-files-with-owner-login), and gallery previews.
+Node.js queues previews after publication. The Worker can display stored previews.
+A failed preview must leave the artifact available.
 
-On the next view, Muninn rebuilds a missing or outdated rendering or list of positions.
-The reader's browser draws Mermaid diagrams and highlights code. On Node.js, a separate
-queue builds [gallery previews](rendering.md#gallery-previews) after publication.
+## Access and transfers
+
+On a trusted network, Node.js runs without login when `MUNINN_OWNER_PASSWORD` is unset.
+The Worker always requires it. Invalid or obsolete password settings must never silently
+disable login.
+
+With login enabled, previews and embeds need temporary reads without an owner session.
+Limit each [signed link](../SECURITY.md#signed-artifact-links) to one artifact.
+A signed page can contain separate signed links for its embeds.
+
+[One-time secrets](../SECURITY.md#one-time-secrets) travel separately from artifacts.
+MCP coordinates transfers. The contents travel outside MCP. Protect handles like full view links.
+Only an explicit read consumes the secret. Opening the page must leave it available.
+
+## Preview isolation
+
+Interactive HTML runs in an isolated browser origin. An unattended [preview](rendering.md#gallery-previews)
+must never give artifact code access to owner credentials or unrelated services on the host.
+Node.js disables page scripts at browser launch. Only diagram text goes to the separate
+Mermaid renderer. Its [network isolation](../src/thumbnails/mermaid-renderer.test.ts)
+must hold even if the rendering library runs untrusted code.
 
 ## Where the code lives
-
-The following paths cover the main request and storage code.
 
 ```text
 muninn/
@@ -64,5 +80,4 @@ muninn/
     `-- thumbnails/     Preview queue and browser rendering
 ```
 
-The [architecture decisions](decisions/README.md) explain the trade-offs.
-See [Development](development.md) for local commands and tests.
+See the [product principles](principles.md) and [development guide](development.md).

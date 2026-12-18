@@ -27,7 +27,7 @@ the page a separate, opaque origin. Its requests can carry `Origin: null`.
 | Nested frames | Frames inherit the sandbox. A framed Markdown page lacks syntax highlighting and Mermaid diagrams. |
 
 A script can still send data to another site. Review third-party code before you publish it.
-See the [sandbox decision](decisions/0006-html-artifact-sandbox.md) for the browser policy.
+See [how scripts can expose signed links](../SECURITY.md#signed-artifact-links).
 
 ## Images and PDFs
 
@@ -71,7 +71,7 @@ flowchart TD
 
 The first browser loads only permitted resources from Muninn. It maps public artifact URLs
 back to the local server. It blocks `/mcp` and external resources. The capture has a 15-second
-deadline. The [separate browser](decisions/0010-thumbnail-mermaid-renderer.md) runs only
+deadline. The [separate browser](architecture.md#preview-isolation) runs only
 the Mermaid bundle. It has no network access.
 
 The server queues missing previews again at startup. The [Cloudflare Worker](cloudflare.md)

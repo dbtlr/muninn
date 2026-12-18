@@ -17,10 +17,8 @@ export const DEAD_PROXY = 'http://127.0.0.1:9';
 
 export const BASE_CHROMIUM_ARGS = [
   // The runtime container runs as an unprivileged user without the kernel
-  // features Chromium's own sandbox wants, so neither browser has it. The
-  // artifact browser runs no script at all; the Mermaid browser runs
-  // Mermaid's bundle on artifact-supplied diagram text, which is the residual
-  // risk ADR-0010 records.
+  // features Chromium's own sandbox needs. Neither browser has that layer
+  // of protection, even when Mermaid processes untrusted diagram text.
   '--no-sandbox',
   '--disable-dev-shm-usage',
 ];

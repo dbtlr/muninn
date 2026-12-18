@@ -8,7 +8,7 @@ protocols, or package boundaries before you start. For security issues, follow t
 
 1. Create a branch from `main`.
 2. [Install dependencies and run Muninn locally](docs/development.md).
-3. Check the [architecture decisions](docs/decisions/README.md) that apply to your change.
+3. Check the [product principles](docs/principles.md) and [architecture](docs/architecture.md) that apply to your change.
 4. For a behavior change, write a focused test first.
 5. Keep the change small. Follow the [existing code structure](docs/architecture.md#where-the-code-lives).
 6. Update the affected guides in the [documentation index](docs/README.md).

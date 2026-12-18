@@ -32,7 +32,7 @@ export type WorkerEnv = {
 };
 
 // Cloudflare sets this header to the client's address itself, so the
-// per-client login limit (ADR-0005) needs no operator setting here.
+// per-client login limit needs no operator setting here.
 const CLIENT_ADDRESS_HEADER = 'cf-connecting-ip';
 
 function text(value: unknown): string | undefined {
@@ -40,7 +40,7 @@ function text(value: unknown): string | undefined {
 }
 
 // A Worker setting that is missing or invalid: the owner password, the
-// public base URL, or variables under the old ARTIFACTS_ prefix (ADR-0007),
+// public base URL, or variables under the old ARTIFACTS_ prefix,
 // listed in `legacyNames`. worker.ts turns it into the public error, which
 // names the setting; the cause, which may hold the setting's value, is not
 // shown or logged.
@@ -67,7 +67,7 @@ function checked<T>(read: () => T): T | undefined {
 }
 
 // Checks the Worker's settings and returns the owner password. A Worker has
-// no trusted network, so unlike Node it requires the password (ADR-0009).
+// no trusted network, so unlike Node it requires the password.
 // It also requires an explicit public base URL: Node's default follows
 // MUNINN_PORT, which means nothing on a Worker. The checks are the shared
 // ones from owner-auth.ts and urls.ts.

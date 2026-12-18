@@ -103,8 +103,7 @@ export type LegacyCreateArtifactInput = Omit<
   type: ArtifactType;
 };
 
-// The text-only presentation adapter remains until ART-21 moves MCP to the
-// canonical mediaType/byte contract.
+// Embedders can pass a text-only store to createApp through the legacy adapter.
 export type ArtifactStore = {
   createArtifact: (input: LegacyCreateArtifactInput) => Promise<LegacyArtifact>;
   getArtifact: (id: string) => Promise<LegacyArtifactWithContent | null>;

@@ -5,8 +5,7 @@ import { WorkerConfigError, createWorkerServices } from './worker-services.js';
 import type { WorkerEnv, WorkerServices } from './worker-services.js';
 import { workerStaticFiles } from './worker-static-files.js';
 
-// The Cloudflare Worker entry (ADR-0009); src/server.ts is the Node one. The
-// Node build never imports this module or the worker-*.ts modules it uses.
+// Keep this entry and its worker-*.ts dependencies out of the Node build.
 //
 // The services and the app are composed for each request rather than once
 // per isolate. Composing is only object construction, and env arrives with
@@ -15,9 +14,8 @@ import { workerStaticFiles } from './worker-static-files.js';
 // fills that once per isolate from the same bindings. Composing per request
 // also keeps per-request I/O apart: the URL signer caches its key lookups as
 // promises, and workerd does not let one request safely await a promise that
-// another request's I/O will settle. The cost is that the hourly signing key
-// (ADR-0004) is read from D1 once per request that signs or checks a URL,
-// rather than about once an hour.
+// another request's I/O will settle. Each request that signs or verifies
+// URLs therefore reads its own signing keys from D1.
 
 // The handler's context, as far as this entry uses it.
 type WorkerContext = { waitUntil: (promise: Promise<unknown>) => void };
@@ -38,7 +36,7 @@ function configMessage({ legacyNames, setting }: WorkerConfigError): string {
   const renames = legacyNames.map(
     (name) => `${name} is no longer read; rename it to ${currentEnvName(name)}.`,
   );
-  return `Artifacts is now Muninn (ADR-0007).\n${renames.join('\n')}`;
+  return `Artifacts is now Muninn.\n${renames.join('\n')}`;
 }
 
 class MisconfiguredError extends Error {
