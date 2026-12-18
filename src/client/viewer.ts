@@ -90,6 +90,8 @@ function showActualSize(actual: boolean): void {
   }
   if (!actual) {
     stage?.scrollTo({ left: 0, top: 0 });
+    // The window may have changed size while the image showed at actual size.
+    refreshZoom();
   }
 }
 
