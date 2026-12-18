@@ -4,7 +4,13 @@
 // toggle, the image's dimensions, and the loading and failed states.
 // viewer-controls.ts makes the decisions.
 
-import { closeAction, formatDimensions, offersActualSize } from './viewer-controls.js';
+import {
+  closeAction,
+  formatDimensions,
+  offersActualSize,
+  rememberedCloseGoesBack,
+  withCloseGoesBack,
+} from './viewer-controls.js';
 
 const image = document.querySelector<HTMLImageElement>('[data-viewer-image]');
 const stage = document.querySelector<HTMLElement>('[data-viewer-stage]');
@@ -20,22 +26,45 @@ const failed = document.querySelector<HTMLElement>('[data-viewer-failed]');
 const FIT_CLASSES = ['max-h-full', 'max-w-full'];
 const ACTUAL_CLASSES = ['max-w-none'];
 
+// Decided once, on this entry's first load, and kept in the entry so a
+// later visit through Back or Forward reads the same answer.
+function closeGoesBack(): boolean {
+  const remembered = rememberedCloseGoesBack(history.state);
+  if (remembered !== undefined) {
+    return remembered;
+  }
+  const goesBack =
+    closeAction({
+      fallbackHref: close?.href ?? '/',
+      historyLength: history.length,
+      origin: location.origin,
+      referrer: document.referrer,
+    }).kind === 'back';
+  history.replaceState(withCloseGoesBack(history.state, goesBack), '');
+  return goesBack;
+}
+
+const goesBack = closeGoesBack();
+
+// True from the first Close or Esc until the page is shown again, so a
+// double-click cannot queue a second step back past the gallery.
+let leaving = false;
+
 function leave(): void {
-  if (close === null) {
+  if (close === null || leaving) {
     return;
   }
-  const action = closeAction({
-    fallbackHref: close.href,
-    historyLength: history.length,
-    origin: location.origin,
-    referrer: document.referrer,
-  });
-  if (action.kind === 'back') {
+  leaving = true;
+  if (goesBack) {
     history.back();
   } else {
-    location.assign(action.href);
+    location.assign(close.href);
   }
 }
+
+window.addEventListener('pageshow', () => {
+  leaving = false;
+});
 
 function isActualSize(): boolean {
   return zoom?.getAttribute('aria-pressed') === 'true';

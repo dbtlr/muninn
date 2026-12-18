@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { closeAction, formatDimensions, offersActualSize } from './viewer-controls.js';
+import {
+  closeAction,
+  formatDimensions,
+  offersActualSize,
+  rememberedCloseGoesBack,
+  withCloseGoesBack,
+} from './viewer-controls.js';
 
 const ORIGIN = 'https://muninn.example';
 const PROJECT_BOARD = '/p/oakdale';
@@ -106,5 +112,26 @@ describe('offersActualSize', () => {
 describe('formatDimensions', () => {
   it('writes width by height with a multiplication sign', () => {
     expect(formatDimensions({ height: 1000, width: 1600 })).toBe('1600 × 1000');
+  });
+});
+
+// The close decision is made once, when the viewer first loads, and kept in
+// its history entry: history.length later counts entries after it too.
+describe('the remembered close decision', () => {
+  it('reads a decision kept in the history entry', () => {
+    expect(rememberedCloseGoesBack(withCloseGoesBack(null, true))).toBe(true);
+    expect(rememberedCloseGoesBack(withCloseGoesBack(null, false))).toBe(false);
+  });
+
+  it('has none for an entry that never stored one', () => {
+    expect(rememberedCloseGoesBack(null)).toBeUndefined();
+    expect(rememberedCloseGoesBack({ scroll: 12 })).toBeUndefined();
+    expect(rememberedCloseGoesBack('not an object')).toBeUndefined();
+  });
+
+  it('keeps whatever else the entry holds', () => {
+    expect(withCloseGoesBack({ scroll: 12 }, true)).toEqual(
+      expect.objectContaining({ scroll: 12 }),
+    );
   });
 });
