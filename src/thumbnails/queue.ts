@@ -1,4 +1,5 @@
 import type { Artifact } from '../artifacts/types.js';
+import { storePreview } from './store-preview.js';
 import type { ThumbnailRenderer, ThumbnailStore } from './types.js';
 
 export type ThumbnailQueue = {
@@ -67,22 +68,7 @@ export function createThumbnailQueue({
         mediaType: artifact.mediaType,
         url: `${baseUrl}${await artifactPath(id)}`,
       });
-      // Removed while rendering: the remove hook already dropped the old
-      // file, so writing now would leave an orphan behind.
-      if ((await lookup(id)) === null) {
-        return;
-      }
-      // Declined: the artifact has no rendered preview.
-      if (bytes === null) {
-        return;
-      }
-      await store.write(id, bytes);
-      // Removed while writing: a remove can land between the check
-      // above and the write. Metadata is always gone before the remove hook
-      // drops the file, so checking again after the write catches it.
-      if ((await lookup(id)) === null) {
-        await store.remove(id);
-      }
+      await storePreview(id, bytes, lookup, store);
     } catch (error) {
       report(`Thumbnail render failed for ${id}: ${describe(error)}`);
     }

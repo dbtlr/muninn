@@ -1,8 +1,4 @@
-import type { R2BucketBinding } from './r2-bucket.js';
-
-export type ListableR2Bucket = R2BucketBinding & {
-  list: () => Promise<{ objects: { key: string }[]; truncated: boolean }>;
-};
+import type { ListableR2Bucket } from './r2-bucket.js';
 
 // Deletes every object, so each test starts from an empty bucket whatever
 // storage isolation the test runtime provides.

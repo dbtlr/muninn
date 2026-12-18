@@ -34,7 +34,8 @@ check this order. A [backup](backups.md) needs both stores from the same point i
 
 The original bytes are authoritative. Muninn can rebuild rendered Markdown,
 [embedded file positions](rendering.md#embedded-files-with-owner-login), and gallery previews.
-Node.js queues previews after publication. The Worker can display stored previews.
+Both runtimes queue previews after publication. Node.js checks for missing previews at startup.
+The [Worker](cloudflare.md#check-gallery-previews) checks on a schedule.
 A failed preview must leave the artifact available.
 
 ## Access and transfers
@@ -58,6 +59,10 @@ must never give artifact code access to owner credentials or unrelated services 
 Node.js disables page scripts at browser launch. Only diagram text goes to the separate
 Mermaid renderer. Its [network isolation](../src/thumbnails/mermaid-renderer.test.ts)
 must hold even if the rendering library runs untrusted code.
+
+On the Worker, sandboxed frames can run scripts before Browser Rendering disables them.
+The browser receives only signed read links. Its network controls restrict connections
+by hostname, so the [Worker needs its own hostname](cloudflare.md).
 
 ## Where the code lives
 

@@ -235,7 +235,7 @@ async function capture(
 
 // Whether a render is worth starting: headless Chromium downloads a PDF
 // instead of drawing it. A runtime checks this before it launches a browser.
-export function canCapture(target: ThumbnailTarget): boolean {
+export function canCapture(target: Pick<ThumbnailTarget, 'mediaType'>): boolean {
   return target.mediaType !== 'application/pdf';
 }
 

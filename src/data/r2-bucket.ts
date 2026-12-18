@@ -9,6 +9,15 @@ export type R2BucketBinding = {
   put: (key: string, value: Uint8Array) => Promise<unknown>;
 };
 
+export type ListableR2Bucket = R2BucketBinding & {
+  list: (options?: {
+    prefix: string;
+    cursor?: string;
+  }) => Promise<
+    { objects: { key: string }[] } & ({ truncated: false } | { truncated: true; cursor: string })
+  >;
+};
+
 // Reads an object's bytes, or null when no object is stored under the key.
 export async function readObject(bucket: R2BucketBinding, key: string): Promise<Uint8Array | null> {
   const object = await bucket.get(key);

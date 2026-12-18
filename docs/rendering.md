@@ -55,9 +55,11 @@ URL also gets signed links for its embedded files.
 
 ## Gallery previews
 
-On Node.js, a queue processes one preview at a time. The gallery shows a placeholder
-until the JPEG is ready. PDFs keep their placeholder.
-If Chromium is missing, the server logs a notice and still serves artifacts.
+The gallery shows a placeholder until the preview JPEG is ready. Refresh the gallery
+to see a new preview. PDFs keep their placeholder.
+
+On Node.js, the server queues missing previews at startup. If Chromium is missing,
+the server logs a notice and still serves artifacts. The diagram shows the Node.js renderer.
 
 ```mermaid
 flowchart TD
@@ -74,5 +76,6 @@ back to the local server. It blocks `/mcp` and external resources. The capture h
 deadline. The [separate browser](architecture.md#preview-isolation) runs only
 the Mermaid bundle. It has no network access.
 
-The server queues missing previews again at startup. The [Cloudflare Worker](cloudflare.md)
-can display stored previews but does not yet generate them.
+The [Cloudflare Worker](cloudflare.md#check-gallery-previews) queues new uploads and
+scans for missing previews every 10 minutes. Browser Rendering captures each page
+without running the separate Mermaid renderer. Markdown previews show diagram source.

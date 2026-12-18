@@ -1,7 +1,8 @@
+import type { MediaType } from '../artifacts/media.js';
 import type { ArtifactService } from '../artifacts/types.js';
 
 export type ThumbnailHooks = {
-  enqueue: (id: string) => void;
+  enqueue: (id: string, mediaType: MediaType) => void | Promise<void>;
   remove: (id: string) => Promise<void>;
 };
 
@@ -14,7 +15,7 @@ export function withThumbnails(service: ArtifactService, hooks: ThumbnailHooks):
     ...service,
     createArtifact: async (input) => {
       const created = await service.createArtifact(input);
-      hooks.enqueue(created.id);
+      await hooks.enqueue(created.id, created.mediaType);
       return created;
     },
     removeArtifact: async (id) => {

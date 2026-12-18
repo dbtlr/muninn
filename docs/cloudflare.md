@@ -8,6 +8,10 @@ Use **Workers Paid**. Rendering Markdown can exceed the free plan's CPU limit.
 Use a `workers.dev` address or a dedicated custom domain. The Browser Rendering controls
 match hostnames only. A Workers route that shares a hostname with another server is unsupported.
 
+Gallery previews use Cloudflare Queues and Browser Rendering. Check the account's usage
+limits and pricing before deployment. The first backfill can render every eligible file
+already in the gallery.
+
 [Install the project dependencies](development.md#install-dependencies) before you start.
 Run commands from the repository root. For a local test, [skip the deployment](#test-locally).
 
@@ -30,6 +34,13 @@ Keep this change on your deployment branch. Exclude it from pull requests to thi
 
 ## Deploy and configure the Worker
 
+Give each installation its own queue. The default is `muninn-thumbnails`.
+If that name is in use by another installation, change both `queue` entries in
+[wrangler.jsonc](../wrangler.jsonc). Keep the producer binding named `MUNINN_THUMBNAILS`.
+
+If you maintain a separate deployment configuration, copy the `browser`, `queues`
+and `triggers` sections into it before upgrading. Keep your existing D1 and R2 bindings.
+
 The next command applies pending migrations to the remote database **before** it deploys
 the Worker. Run it only for the installation you intend to update.
 
@@ -37,8 +48,10 @@ the Worker. Run it only for the installation you intend to update.
 pnpm worker:deploy
 ```
 
-On the first deployment, Wrangler creates the R2 bucket `muninn-muninn-bucket`.
-It keeps the binding on later deployments without writing the bucket name to the config file.
+Wrangler provisions the named queue and connects the Worker as its producer and consumer.
+On the first deployment, Wrangler also creates the R2 bucket `muninn-muninn-bucket`.
+An interactive deployment can write the bucket name into the configuration.
+Later deployments retain the existing binding even if the configuration omits the name.
 
 Set both values as secrets. Wrangler replaces ordinary variables that the config file omits.
 
@@ -59,6 +72,22 @@ Set both values as secrets. Wrangler replaces ordinary variables that the config
 Until both settings are valid, requests that reach the Worker return HTTP 500.
 The error names the setting. Cloudflare can still serve static files.
 
+## Check gallery previews
+
+Publish an image, an HTML file, and a Markdown document. Open each original.
+Refresh the gallery after the queue has processed the files. Each card should show
+its own preview. For an existing library, allow time for the next scheduled scan
+and the queue backlog. You do not need to republish existing files.
+
+The queue carries only artifact IDs. The consumer renders one file at a time,
+reuses a browser session across a batch, and saves JPEGs in R2. If the browser
+service is unavailable, the queue retries the affected message up to three times.
+
+The scheduled scan checks for missing JPEGs independently of queue retries.
+If a file repeatedly fails to render, each ten-minute scan can queue it again.
+These attempts can continue to incur Browser Rendering charges.
+See [Troubleshooting](troubleshooting.md#an-image-or-preview-is-missing) if placeholders persist.
+
 ## Test locally
 
 Create an ignored `.dev.vars` file. Set `MUNINN_OWNER_PASSWORD` to a local test password
@@ -77,9 +106,8 @@ Local Wrangler trusts a client-supplied `CF-Connecting-IP` header.
 ## What differs from Node.js
 
 - Cloudflare supplies the client address for login limits.
-- A Cron Trigger removes expired secrets every 10 minutes.
-- Gallery cards show a stored preview or a placeholder. The Worker does not yet call the
-  Browser Rendering code. Browser Rendering has separate limits on launches and sessions.
+- A Cron Trigger removes expired secrets and queues missing previews every 10 minutes.
+- Markdown previews show Mermaid source. Open the document to see its diagrams.
 - The Worker stores rendered Markdown in R2 because the HTML can exceed the D1 row limit.
 
 See [Architecture](architecture.md) for the rules both runtimes share.

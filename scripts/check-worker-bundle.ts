@@ -20,10 +20,10 @@ import { FORBIDDEN_MODULES } from '../src/worker-forbidden-modules.js';
 // that the check reads: every source file bundled in, and each output's
 // remaining imports, such as Node built-ins left to the runtime.
 const importSchema = z.object({ external: z.boolean().optional(), path: z.string() });
-const outputSchema = z.object({ imports: z.array(importSchema) });
+const moduleSchema = z.object({ imports: z.array(importSchema) });
 const metafileSchema = z.object({
-  inputs: z.record(z.string(), z.unknown()),
-  outputs: z.record(z.string(), outputSchema),
+  inputs: z.record(z.string(), moduleSchema),
+  outputs: z.record(z.string(), moduleSchema),
 });
 
 export type Metafile = z.infer<typeof metafileSchema>;
@@ -41,11 +41,38 @@ function inputMatches(path: string, forbidden: string): boolean {
   return !forbidden.startsWith('node:') && `/${path}`.includes(`/node_modules/${forbidden}/`);
 }
 
+// The Workers Playwright fork uses workerd's fs compatibility layer.
+// Wrangler also rewrites its require('fs') through a virtual module.
+// Allow each spelling only with a known importer, including every caller
+// of the shim. Nested packages have their own node_modules boundary.
+function onlyPlaywrightImports(inputs: Metafile['inputs'], specifier: string): boolean {
+  const importers = Object.entries(inputs)
+    .filter(([, module]) => module.imports.some(({ path }) => path === specifier))
+    .map(([name]) => name);
+  return (
+    importers.length > 0 &&
+    importers.every((name) => {
+      if (name === 'node-built-in-modules:fs' && specifier === 'fs') {
+        return onlyPlaywrightImports(inputs, name);
+      }
+      return (
+        `/${name}`.split('/node_modules/').at(-1)?.startsWith('@cloudflare/playwright/') === true
+      );
+    })
+  );
+}
+
 // Each forbidden module the bundle imports or inlines, with how it got in.
 export function forbiddenImports(metafile: Metafile): string[] {
   const found = new Set<string>();
+  const allowedFs = new Set(
+    ['fs', 'node:fs'].filter((name) => onlyPlaywrightImports(metafile.inputs, name)),
+  );
   for (const { imports } of Object.values(metafile.outputs)) {
     for (const { path } of imports) {
+      if (allowedFs.has(path)) {
+        continue;
+      }
       for (const forbidden of FORBIDDEN_MODULES) {
         if (importMatches(path, forbidden)) {
           found.add(`${forbidden} (imports ${path})`);
@@ -93,7 +120,7 @@ async function main(): Promise<void> {
       `The Worker bundle reaches Node-only modules:\n${found.map((line) => `  ${line}`).join('\n')}`,
     );
   }
-  process.stdout.write('The Worker bundle imports no Node-only modules.\n');
+  process.stdout.write('The Worker bundle passed the Node-only import check.\n');
 }
 
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]) {

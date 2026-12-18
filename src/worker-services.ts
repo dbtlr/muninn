@@ -8,12 +8,14 @@ import type { D1DatabaseBinding } from './data/d1-database.js';
 import { D1OwnerAuthStore } from './data/d1-owner-auth-store.js';
 import { D1SecretStore } from './data/d1-secret-store.js';
 import { R2ArtifactContentStore } from './data/r2-artifact-content-store.js';
-import type { R2BucketBinding } from './data/r2-bucket.js';
+import type { ListableR2Bucket } from './data/r2-bucket.js';
 import { R2ThumbnailStore } from './data/r2-thumbnail-store.js';
 import { legacyEnvNames } from './legacy-env.js';
 import { createSecretService } from './secrets/service.js';
 import type { SecretService } from './secrets/types.js';
 import type { AppServices } from './services.js';
+import { canCapture } from './thumbnails/capture.js';
+import { withThumbnails } from './thumbnails/with-thumbnails.js';
 import { resolvePublicBaseUrl } from './urls.js';
 import type { AssetsBinding } from './worker-static-files.js';
 
@@ -22,11 +24,13 @@ import type { AssetsBinding } from './worker-static-files.js';
 // process.env, where the shared app reads the public base URL.
 export type WorkerEnv = {
   ASSETS: AssetsBinding;
-  // Browser Rendering, for gallery previews
-  // (thumbnails/browser-rendering-renderer.ts).
   BROWSER: BrowserWorker;
-  MUNINN_BUCKET: R2BucketBinding;
+  MUNINN_BUCKET: ListableR2Bucket;
   MUNINN_DB: D1DatabaseBinding;
+  MUNINN_THUMBNAILS: {
+    send: (id: string) => Promise<unknown>;
+    sendBatch: (messages: { body: string }[]) => Promise<unknown>;
+  };
   MUNINN_OWNER_PASSWORD?: unknown;
   MUNINN_PUBLIC_BASE_URL?: unknown;
 };
@@ -66,12 +70,12 @@ function checked<T>(read: () => T): T | undefined {
   }
 }
 
-// Checks the Worker's settings and returns the owner password. A Worker has
+// Validates the Worker settings before any handler uses its bindings. A Worker has
 // no trusted network, so unlike Node it requires the password.
 // It also requires an explicit public base URL: Node's default follows
 // MUNINN_PORT, which means nothing on a Worker. The checks are the shared
 // ones from owner-auth.ts and urls.ts.
-export function resolveWorkerConfig(env: WorkerEnv): { password: string } {
+export function resolveWorkerConfig(env: WorkerEnv) {
   const legacyNames = legacyEnvNames(env);
   if (legacyNames.length > 0) {
     throw new WorkerConfigError('ARTIFACTS_*', legacyNames);
@@ -83,38 +87,63 @@ export function resolveWorkerConfig(env: WorkerEnv): { password: string } {
     throw new WorkerConfigError('MUNINN_OWNER_PASSWORD');
   }
   const baseUrl = text(env.MUNINN_PUBLIC_BASE_URL);
-  if (
-    baseUrl === undefined ||
-    checked(() => resolvePublicBaseUrl({ MUNINN_PUBLIC_BASE_URL: baseUrl })) === undefined
-  ) {
+  const publicBaseUrl =
+    baseUrl === undefined
+      ? undefined
+      : checked(() => resolvePublicBaseUrl({ MUNINN_PUBLIC_BASE_URL: baseUrl }));
+  if (publicBaseUrl === undefined) {
     throw new WorkerConfigError('MUNINN_PUBLIC_BASE_URL');
   }
-  return { password };
+  return { password, publicBaseUrl };
 }
 
-export type WorkerServices = AppServices & { auth: OwnerAuth; secrets: SecretService };
+export type WorkerServices = AppServices & {
+  auth: OwnerAuth;
+  secrets: SecretService;
+  publicBaseUrl: string;
+  thumbnails: R2ThumbnailStore;
+};
 
-// The Worker's composition root: the shared services on D1 and R2, with
-// owner auth always on. The thumbnail store is only read here: requests show
-// a stored preview or the drawn placeholder. The Browser Rendering renderer
-// (thumbnails/browser-rendering-renderer.ts) exists, but nothing on the
-// Worker renders previews with it yet.
+// Each invocation uses its own bindings, auth and signing-key cache.
 export function createWorkerServices(env: WorkerEnv): WorkerServices {
-  const { password } = resolveWorkerConfig(env);
+  const { password, publicBaseUrl } = resolveWorkerConfig(env);
   const auth = createOwnerAuth({
     clientAddressHeader: CLIENT_ADDRESS_HEADER,
     password,
     store: new D1OwnerAuthStore(env.MUNINN_DB),
   });
-  const artifacts = createArtifactService(
+  const base = createArtifactService(
     new D1ArtifactMetadataStore(env.MUNINN_DB, env.MUNINN_BUCKET),
     new R2ArtifactContentStore(env.MUNINN_BUCKET),
   );
+  const thumbnails = new R2ThumbnailStore(env.MUNINN_BUCKET);
+  const artifacts = withThumbnails(base, {
+    enqueue: async (id, mediaType) => {
+      if (!canCapture({ mediaType })) {
+        return;
+      }
+      // The artifact is already committed. A failed send can be recovered
+      // by the scheduled backfill without making the agent publish twice.
+      try {
+        await env.MUNINN_THUMBNAILS.send(id);
+      } catch {
+        console.error(`Could not queue preview for ${id}. The backfill will retry.`);
+      }
+    },
+    remove: async (id) => {
+      try {
+        await thumbnails.remove(id);
+      } catch {
+        console.error(`Could not remove preview for ${id} after deleting its artifact.`);
+      }
+    },
+  });
   return {
     artifacts,
     auth,
     mcp: artifacts,
+    publicBaseUrl,
     secrets: createSecretService({ store: new D1SecretStore(env.MUNINN_DB) }),
-    thumbnails: new R2ThumbnailStore(env.MUNINN_BUCKET),
+    thumbnails,
   };
 }

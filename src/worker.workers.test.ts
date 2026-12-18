@@ -5,19 +5,39 @@ import {
   waitOnExecutionContext,
 } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
 
 import { LOGIN_ATTEMPT_LIMIT } from './auth/owner-auth.js';
 import { D1SecretStore } from './data/d1-secret-store.js';
 import { emptyBucket } from './data/r2-bucket.test-support.js';
 import { createSecretService } from './secrets/service.js';
+import {
+  createBrowserRenderingRenderer,
+  RenderUnavailableError,
+} from './thumbnails/browser-rendering-renderer.js';
+import type { ThumbnailRenderer } from './thumbnails/types.js';
 import type { WorkerEnv } from './worker-services.js';
 import { createWorkerServices } from './worker-services.js';
 import worker from './worker.js';
 
+vi.mock(import('./thumbnails/browser-rendering-renderer.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  createBrowserRenderingRenderer: vi.fn(),
+}));
+
+function mockRenderer() {
+  const renderer = { close: vi.fn(async () => {}), render: vi.fn<ThumbnailRenderer['render']>() };
+  vi.mocked(createBrowserRenderingRenderer).mockReturnValueOnce(renderer);
+  return renderer;
+}
+
+function message(body: string) {
+  return { ack: vi.fn(), body, retry: vi.fn() };
+}
+
 // The Worker entry as Cloudflare calls it: the default export's fetch and
-// scheduled handlers, with the test bindings from vite.config.ts plus a stub
+// queue and scheduled handlers, with the test bindings from vite.config.ts plus a stub
 // Static Assets fetcher. The public base URL here matches the binding, which
 // workerd also copies into process.env, where the shared app reads it.
 const BASE_URL = env.MUNINN_PUBLIC_BASE_URL;
@@ -65,7 +85,7 @@ function stubAssets() {
   };
 }
 
-// No request renders a preview, so Browser Rendering is never called.
+// HTTP requests only enqueue. Queue tests supply a renderer with no external I/O.
 const NO_BROWSER = {
   fetch: () => {
     throw new Error('Browser Rendering is not available in tests');
@@ -73,7 +93,13 @@ const NO_BROWSER = {
 };
 
 function workerEnv(overrides: Partial<Record<string, unknown>> = {}): WorkerEnv {
-  return { ...env, ASSETS: stubAssets(), BROWSER: NO_BROWSER, ...overrides };
+  return {
+    ...env,
+    ASSETS: stubAssets(),
+    BROWSER: NO_BROWSER,
+    MUNINN_THUMBNAILS: queueBinding(),
+    ...overrides,
+  };
 }
 
 async function call(path: string, init: RequestInit = {}, testEnv = workerEnv()) {
@@ -413,5 +439,208 @@ describe('worker scheduled handler', () => {
     const keys = await env.MUNINN_DB.prepare('SELECT name FROM api_keys').all();
     expect(secrets.results).toEqual([{ id }]);
     expect(keys.results).toEqual([{ name: 'kept key' }]);
+  });
+});
+
+function queueBinding() {
+  return {
+    send: vi.fn(async (_id: string) => {}),
+    sendBatch: vi.fn(async (_messages: { body: string }[]) => {}),
+  };
+}
+
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+async function publishImage(testEnv: WorkerEnv) {
+  const { key } = await createWorkerServices(testEnv).auth.createApiKey('image test');
+  const headers = { Authorization: `Bearer ${key}` };
+  const added = await call(
+    '/mcp',
+    mcpCall(
+      'tools/call',
+      {
+        arguments: {
+          contentBase64: PNG,
+          description: 'Image preview',
+          filename: 'star.png',
+          mediaType: 'image/png',
+          project: 'test',
+          title: 'Star',
+        },
+        name: 'add_artifact',
+      },
+      headers,
+    ),
+    testEnv,
+  );
+  const { result } = toolResponseSchema.parse(await added.json());
+  expect(result.isError).toBeUndefined();
+  return { ...addedArtifactSchema.parse(JSON.parse(result.content[0]?.text ?? '{}')), headers };
+}
+
+describe('Worker gallery previews', () => {
+  it('queues only the id on publication and drops the stored preview on removal', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const { id, headers } = await publishImage(testEnv);
+
+    expect(queue.send).toHaveBeenCalledExactlyOnceWith(id);
+    await env.MUNINN_BUCKET.put(`thumbs/${id}.jpg`, Uint8Array.of(1));
+    await call(
+      '/mcp',
+      mcpCall('tools/call', { arguments: { id }, name: 'remove_artifact' }, headers),
+      testEnv,
+    );
+    await expect(env.MUNINN_BUCKET.head(`thumbs/${id}.jpg`)).resolves.toBeNull();
+  });
+
+  it('keeps the image available when the queue refuses a send', async () => {
+    const queue = queueBinding();
+    queue.send.mockRejectedValueOnce(new Error('queue offline'));
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const { id } = await publishImage(testEnv);
+    expect(queue.send).toHaveBeenCalledOnce();
+    const headers = { Cookie: await logIn(testEnv) };
+    const image = await call(`/a/${id}`, { headers }, testEnv);
+    expect(image.status).toBe(200);
+    expect(btoa(String.fromCharCode(...new Uint8Array(await image.arrayBuffer())))).toBe(PNG);
+    const thumb = await call(`/a/${id}/thumb`, { headers }, testEnv);
+    expect(thumb.headers.get('Content-Type')).toContain('image/svg+xml');
+  });
+
+  it('turns an image placeholder into a JPEG using a fresh signed read and ignores redelivery', async () => {
+    const testEnv = workerEnv();
+    const { id } = await publishImage(testEnv);
+    const headers = { Cookie: await logIn(testEnv) };
+    const thumb = () => call(`/a/${id}/thumb`, { headers }, testEnv);
+    expect((await thumb()).headers.get('Content-Type')).toContain('image/svg+xml');
+    const bytes = Uint8Array.of(255, 216, 255, 224);
+    const fake = mockRenderer();
+    fake.render.mockImplementation(async (target) => {
+      expect(target.id).toBe(id);
+      expect(target.mediaType).toBe('image/png');
+      const url = new URL(target.url);
+      expect(url.origin).toBe(BASE_URL);
+      expect(url.searchParams.has('signature')).toBe(true);
+      const source = await call(url.pathname + url.search, {}, testEnv);
+      expect(source.status).toBe(200);
+      expect(source.headers.get('Content-Type')).toBe('image/png');
+      return bytes;
+    });
+    const first = message(id);
+    const duplicate = message(id);
+    await worker.queue({ messages: [first, duplicate] }, testEnv);
+    expect(first.ack).toHaveBeenCalledOnce();
+    expect(duplicate.ack).toHaveBeenCalledOnce();
+    expect(fake.render).toHaveBeenCalledOnce();
+    expect(fake.close).toHaveBeenCalledOnce();
+    const response = await thumb();
+    expect(response.headers.get('Content-Type')).toBe('image/jpeg');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
+  it('skips removed artifacts and discards previews removed during capture', async () => {
+    const testEnv = workerEnv();
+    const removed = await publishImage(testEnv);
+    const live = await publishImage(testEnv);
+    const { artifacts, thumbnails } = createWorkerServices(testEnv);
+    await artifacts.removeArtifact(removed.id);
+    const fake = mockRenderer();
+    fake.render.mockImplementation(async () => {
+      await artifacts.removeArtifact(live.id);
+      return Uint8Array.of(1);
+    });
+    await worker.queue({ messages: [message(removed.id), message(live.id)] }, testEnv);
+    expect(fake.render).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: live.id }));
+    await expect(thumbnails.has(live.id)).resolves.toBe(false);
+  });
+
+  it('retries only unavailable renders and continues the batch after a decline or bad page', async () => {
+    const testEnv = workerEnv();
+    const images = await Promise.all(Array.from({ length: 4 }, () => publishImage(testEnv)));
+    const messages = images.map(({ id }) => message(id));
+    const fake = mockRenderer();
+    fake.render
+      .mockRejectedValueOnce(new RenderUnavailableError('rate limited'))
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error('bad page'))
+      .mockResolvedValueOnce(Uint8Array.of(42));
+    await worker.queue({ messages }, testEnv);
+    expect(messages.map((m) => m.retry.mock.calls.length)).toEqual([1, 0, 0, 0]);
+    expect(messages.map((m) => m.ack.mock.calls.length)).toEqual([0, 1, 1, 1]);
+    expect(fake.close).toHaveBeenCalledOnce();
+    const { thumbnails } = createWorkerServices(testEnv);
+    await expect(Promise.all(messages.map((m) => thumbnails.has(m.body)))).resolves.toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it('backfills existing images without queuing stored previews or PDFs', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const { artifacts, thumbnails } = createWorkerServices(testEnv);
+    const pending = await publishImage(testEnv);
+    const ready = await publishImage(testEnv);
+    await thumbnails.write(ready.id, Uint8Array.of(1));
+    await artifacts.createArtifact({
+      content: new TextEncoder().encode('%PDF-1.7'),
+      description: 'PDF',
+      filename: 'paper.pdf',
+      mediaType: 'application/pdf',
+      project: 'test',
+      title: 'Paper',
+    });
+    expect(queue.send).toHaveBeenCalledTimes(2);
+
+    await worker.scheduled(createScheduledController(), testEnv, createExecutionContext());
+
+    expect(queue.sendBatch).toHaveBeenCalledExactlyOnceWith([{ body: pending.id }]);
+  });
+
+  it('still sweeps expired secrets if the backfill fails', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    await publishImage(testEnv);
+    queue.sendBatch.mockRejectedValueOnce(new Error('transient outage'));
+    const longAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await createSecretService({
+      now: () => longAgo,
+      store: new D1SecretStore(env.MUNINN_DB),
+    }).create({ content: new TextEncoder().encode('stale'), label: 'Expired', ttlSeconds: 3600 });
+    await expect(
+      worker.scheduled(createScheduledController(), testEnv, createExecutionContext()),
+    ).rejects.toThrow('transient outage');
+    const rows = await env.MUNINN_DB.prepare('SELECT id FROM secrets').all();
+    expect(rows.results).toEqual([]);
+  });
+
+  it('sends at most 100 ids at a time during catch-up', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const { artifacts } = createWorkerServices(testEnv);
+    const created = await Promise.all(
+      Array.from({ length: 101 }, async () =>
+        artifacts.createArtifact({
+          content: new TextEncoder().encode('text'),
+          description: 'Note',
+          mediaType: 'text/plain',
+          project: 'test',
+          title: 'Note',
+        }),
+      ),
+    );
+    await worker.scheduled(createScheduledController(), testEnv, createExecutionContext());
+    const batches = queue.sendBatch.mock.calls.map(([batch]) => batch);
+    expect(batches.map((batch) => batch.length)).toEqual([100, 1]);
+    expect(
+      batches
+        .flat()
+        .map((m) => m.body)
+        .toSorted(),
+    ).toEqual(created.map((a) => a.id).toSorted());
   });
 });

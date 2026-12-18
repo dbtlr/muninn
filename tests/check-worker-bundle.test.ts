@@ -11,7 +11,7 @@ function metafile({
   inputs?: string[];
 }): Metafile {
   return {
-    inputs: Object.fromEntries(inputs.map((path) => [path, {}])),
+    inputs: Object.fromEntries(inputs.map((path) => [path, { imports: [] }])),
     outputs: {
       'worker.js': { imports: imports.map((path) => ({ external: true, path })) },
       'worker.js.map': { imports: [] },
@@ -39,6 +39,41 @@ describe('forbiddenImports', () => {
       'node:fs/promises (imports fs/promises)',
       'node:sqlite (imports node:sqlite)',
     ]);
+  });
+
+  it('allows only the Cloudflare Playwright package to import fs directly or through Wrangler', () => {
+    const bundle = metafile({ imports: ['node:fs', 'fs'] });
+    bundle.inputs['node_modules/.pnpm/a/node_modules/@cloudflare/playwright/lib/browser.js'] = {
+      imports: [{ path: 'node:fs' }, { path: 'node-built-in-modules:fs' }],
+    };
+    bundle.inputs['node-built-in-modules:fs'] = { imports: [{ path: 'fs' }] };
+    expect(forbiddenImports(bundle)).toEqual([]);
+    bundle.inputs['src/worker.ts'] = { imports: [{ path: 'node:fs' }] };
+    expect(forbiddenImports(bundle)).toContain('node:fs (imports node:fs)');
+    bundle.inputs['src/worker.ts'] = { imports: [{ path: 'node-built-in-modules:fs' }] };
+    expect(forbiddenImports(bundle)).toContain('node:fs (imports fs)');
+  });
+
+  it('still rejects subpaths, unknown importers and packages nested under Playwright', () => {
+    const bundle = metafile({ imports: ['node:fs', 'fs', 'node:fs/promises'] });
+    bundle.inputs['node_modules/@cloudflare/playwright/lib/a.js'] = {
+      imports: [{ path: 'node:fs/promises' }],
+    };
+    bundle.inputs['node_modules/@cloudflare/playwright/node_modules/other/index.js'] = {
+      imports: [{ path: 'node:fs' }],
+    };
+    expect(forbiddenImports(bundle)).toEqual([
+      'node:fs (imports fs)',
+      'node:fs (imports node:fs)',
+      'node:fs (imports node:fs/promises)',
+      'node:fs/promises (imports node:fs/promises)',
+    ]);
+  });
+
+  it('does not trust a project directory named like the Cloudflare package', () => {
+    const bundle = metafile({ imports: ['node:fs'] });
+    bundle.inputs['@cloudflare/playwright/local.ts'] = { imports: [{ path: 'node:fs' }] };
+    expect(forbiddenImports(bundle)).toEqual(['node:fs (imports node:fs)']);
   });
 
   it('finds a Node-only package that the bundle inlined', () => {
