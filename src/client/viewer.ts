@@ -153,22 +153,33 @@ close?.addEventListener('click', (event) => {
   leave();
 });
 
-// A contents link in a Markdown document jumps within the page. Followed as
-// usual it would add a history entry, so Close, which goes back, would only
-// undo the jump. The jump replaces this entry's address instead and keeps
-// its state, which holds the close marker.
+// A same-page link in a Markdown document, such as a contents entry, jumps
+// within the page. Followed as usual it would add a history entry, so Close,
+// which goes back, would only undo the jump. Every such jump, to a heading,
+// to the top, or to nothing, replaces this entry's address instead and keeps
+// its state, which holds the close marker. Focus moves to the target, as the
+// browser's own jump moves where the next Tab starts.
 stage?.addEventListener('click', (event) => {
   const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
   if (!(link instanceof HTMLAnchorElement) || !isPlainClick(event)) {
     return;
   }
-  const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+  event.preventDefault();
+  history.replaceState(history.state, '', link.hash || '#');
+  const id = decodeURIComponent(link.hash.slice(1));
+  if (id === '' || id.toLowerCase() === 'top') {
+    stage.scrollTo({ top: 0 });
+    return;
+  }
+  const target = document.getElementById(id);
   if (target === null) {
     return;
   }
-  event.preventDefault();
+  if (!target.hasAttribute('tabindex')) {
+    target.tabIndex = -1;
+  }
+  target.focus({ preventScroll: true });
   target.scrollIntoView();
-  history.replaceState(history.state, '', link.hash);
 });
 
 document.addEventListener('keydown', (event) => {

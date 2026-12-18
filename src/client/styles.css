@@ -412,6 +412,12 @@
   padding: 6px 0;
 }
 
+/* A heading the viewer focuses after a same-page jump shows no ring, as
+ * after the browser's own jump. */
+.reading-prose [tabindex='-1']:focus {
+  outline: none;
+}
+
 /* The gallery's focus ring, for links in markup the app does not class. */
 .reading-prose a:focus-visible,
 .toc a:focus-visible {
