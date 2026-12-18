@@ -736,15 +736,47 @@ describe('with an owner password', () => {
 
   // The viewer shows an artifact, but it is an owner page with links and a
   // script of its own, so it refuses framing like the gallery.
-  it('refuses to let the image viewer be framed', async () => {
+  it('refuses to let the viewer be framed, for an image or a page', async () => {
     const image = await createImage();
+    const page = await createHtml('<h1>Page</h1>');
     const cookie = await logIn();
 
-    const res = await testApp.request(`/view/${image.id}`, { headers: { Cookie: cookie } });
+    const responses = await Promise.all(
+      [image, page].map(async (artifact) =>
+        testApp.request(`/view/${artifact.id}`, { headers: { Cookie: cookie } }),
+      ),
+    );
 
-    expect(res.status).toBe(200);
-    expect(res.headers.get('x-frame-options')).toBe('DENY');
-    expect(res.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+    for (const res of responses) {
+      expect(res.status).toBe(200);
+      expect(res.headers.get('x-frame-options')).toBe('DENY');
+      expect(res.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+    }
+  });
+
+  // The viewer frames /a/:id with the owner's session, the same request a
+  // visit to the raw link makes: the page keeps its sandbox, stays frameable,
+  // and its embeds are signed for the sandbox that cannot send the cookie.
+  it('serves the HTML the viewer frames with its sandbox and signed embeds', async () => {
+    const image = await createImage();
+    const page = await createHtml(`<img src="/a/${image.id}">`);
+    const cookie = await logIn();
+
+    const viewer = await (
+      await testApp.request(`/view/${page.id}`, { headers: { Cookie: cookie } })
+    ).text();
+    const framed = await testApp.request(`/a/${page.id}`, { headers: { Cookie: cookie } });
+
+    expect(viewer).toContain(`src="/a/${page.id}"`);
+    expect(framed.status).toBe(200);
+    expect(framed.headers.get('x-frame-options')).toBeNull();
+    expect(framed.headers.get('content-security-policy')).toBe(
+      'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals',
+    );
+    await expect(framed.text()).resolves.toMatch(
+      // The attribute escapes the query's ampersand.
+      new RegExp(`src="/a/${image.id}${SIGNED_EMBED.replace('&', '&amp;')}"`, 'u'),
+    );
   });
 
   it('sends a viewer request without a session to the login form', async () => {

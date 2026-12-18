@@ -699,7 +699,14 @@ describe('binary artifacts in browser routes', () => {
   });
 });
 
-describe('the image viewer', () => {
+// The frame element the viewer renders for a page kind.
+function frameOf(body: string): string {
+  const frame = /<iframe[^>]*>/u.exec(body)?.[0];
+  expect(frame).toBeDefined();
+  return frame!;
+}
+
+describe('the viewer', () => {
   let dataDir: string;
   let service: ArtifactService;
   let testApp: ReturnType<typeof createApp>;
@@ -775,7 +782,98 @@ describe('the image viewer', () => {
     expect(body).toContain('&lt;b&gt;bold&lt;/b&gt; &amp;');
   });
 
-  it('sends an artifact that is not an image to its own page', async () => {
+  function createPdf() {
+    return service.createArtifact({
+      content: new TextEncoder().encode('%PDF-1.7\nfixture'),
+      description: 'Quarterly numbers',
+      filename: 'report.pdf',
+      mediaType: 'application/pdf',
+      project: 'oakdale signage',
+      title: 'Storage report',
+    });
+  }
+
+  function createHtml() {
+    return service.createArtifact({
+      content: new TextEncoder().encode('<!doctype html><h1>Dashboard</h1>'),
+      description: 'Release status',
+      mediaType: 'text/html',
+      project: 'oakdale signage',
+      title: 'Release dashboard',
+    });
+  }
+
+  it('frames a PDF from its own link, unsandboxed so the browser can show it', async () => {
+    const artifact = await createPdf();
+
+    const res = await testApp.request(`/view/${artifact.id}`);
+    const body = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(body).toContain('<title>Storage report · Muninn</title>');
+    const frame = frameOf(body);
+    expect(frame).toContain(`src="/a/${artifact.id}"`);
+    expect(frame).toContain('title="Storage report"');
+    expect(frame).not.toContain('sandbox');
+    expect(body).toContain(`href="/a/${artifact.id}/download"`);
+    expect(body).toMatch(/<a[^>]*href="\/p\/oakdale%20signage"[^>]*data-viewer-close/u);
+  });
+
+  it('frames an HTML artifact inside the same sandbox its response sets', async () => {
+    const artifact = await createHtml();
+
+    const body = await (await testApp.request(`/view/${artifact.id}`)).text();
+
+    const frame = frameOf(body);
+    expect(frame).toContain(`src="/a/${artifact.id}"`);
+    expect(frame).toContain(
+      'sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals"',
+    );
+  });
+
+  it('keeps the sandbox CSP on the HTML response the viewer frames', async () => {
+    const artifact = await createHtml();
+
+    const res = await testApp.request(`/a/${artifact.id}`);
+
+    expect(res.headers.get('content-security-policy')).toBe(
+      'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals',
+    );
+  });
+
+  it('offers no actual size and no dimensions for a page', async () => {
+    const artifacts = [await createPdf(), await createHtml()];
+    const bodies = await Promise.all(
+      artifacts.map(async (artifact) => (await testApp.request(`/view/${artifact.id}`)).text()),
+    );
+
+    for (const body of bodies) {
+      expect(body).not.toContain('data-viewer-zoom');
+      expect(body).not.toContain('data-viewer-size');
+      expect(body).not.toContain('data-viewer-image');
+    }
+  });
+
+  it('shows an image, not a frame, for an image', async () => {
+    const artifact = await createPng();
+
+    const body = await (await testApp.request(`/view/${artifact.id}`)).text();
+
+    expect(body).not.toContain('<iframe');
+    expect(body).toContain('data-viewer-zoom');
+  });
+
+  it('links PDF and HTML cards to the viewer', async () => {
+    const pdf = await createPdf();
+    const html = await createHtml();
+
+    const body = await (await testApp.request('/')).text();
+
+    expect(body).toContain(`href="/view/${pdf.id}"`);
+    expect(body).toContain(`href="/view/${html.id}"`);
+  });
+
+  it('sends an artifact the viewer does not frame to its own page', async () => {
     const artifact = await createText();
 
     const res = await testApp.request(`/view/${artifact.id}`);
@@ -791,7 +889,7 @@ describe('the image viewer', () => {
     await expect(res.text()).resolves.toContain('Artifact not found');
   });
 
-  it('keeps non-image cards linked to their own page', async () => {
+  it('keeps text cards linked to their own page', async () => {
     const text = await createText();
 
     const body = await (await testApp.request('/')).text();

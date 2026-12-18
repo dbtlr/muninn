@@ -91,9 +91,12 @@ export function mediaDefinition(mediaType: MediaType): MediaDefinition {
 }
 
 // The kinds a gallery card opens in the in-app viewer (/view/:id) rather
-// than at their own link. Other kinds keep opening at /a/:id.
+// than at their own link: images, and the PDF and HTML pages the viewer
+// frames. Markdown and text keep opening at /a/:id.
 export function opensInViewer(mediaType: MediaType): boolean {
-  return mediaType.startsWith('image/');
+  return (
+    mediaType.startsWith('image/') || mediaType === 'application/pdf' || mediaType === 'text/html'
+  );
 }
 
 export function mediaTypeFromLegacyType(type: LegacyArtifactType): MediaType {

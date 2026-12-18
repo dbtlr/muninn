@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 
 import { substituteEmbedReferences } from './artifacts/embeds.js';
+import { HTML_ARTIFACT_CSP } from './artifacts/html-sandbox.js';
 import { adaptLegacyArtifactStore } from './artifacts/legacy-adapter.js';
 import { legacyTypeFromMediaType, mediaDefinition, opensInViewer } from './artifacts/media.js';
 import type {
@@ -29,15 +30,6 @@ import { placeholderSvg } from './thumbnails/placeholder.js';
 import { isOwnOrigin } from './urls.js';
 
 const MAX_MCP_BODY_BYTES = 16 * 1024 * 1024;
-
-// HTML artifacts run their scripts in an opaque origin: without
-// allow-same-origin they cannot read the app's cookies, storage, or
-// responses, and without allow-forms they cannot submit forms to it. Their
-// requests carry `Origin: null`, which /mcp refuses (see the /mcp route).
-// They may open new windows, which load as ordinary pages outside the
-// sandbox, and show alert, confirm, and prompt dialogs.
-const HTML_ARTIFACT_CSP =
-  'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals';
 
 function etagOf(bytes: Uint8Array): string {
   return `"${createHash('sha256').update(bytes).digest('base64url')}"`;
@@ -217,10 +209,10 @@ export function createApp(
     });
   });
 
-  // The in-app viewer, which a gallery card opens for an image. It sits
-  // outside /a/, so it is an ordinary owner page: it needs a session when
-  // owner login is on and refuses to be framed (see denyFraming in
-  // auth/routes.tsx). Any other kind goes to its own link.
+  // The in-app viewer, which a gallery card opens for an image, a PDF, or an
+  // HTML page. It sits outside /a/, so it is an ordinary owner page: it needs
+  // a session when owner login is on and refuses to be framed (see
+  // denyFraming in auth/routes.tsx). Markdown and text go to their own link.
   app.get('/view/:id', async (c) => {
     const id = c.req.param('id');
     const { artifacts } = await resolveServices();
