@@ -45,8 +45,9 @@ export class FilesystemThumbnailStore implements ThumbnailStore {
     this.dir = dir;
   }
 
-  // A record that is missing or unreadable counts as unrecorded: catch-up
-  // then redraws the preview unless its kind is still at that version.
+  // A record that is missing, or that does not hold a positive integer,
+  // counts as unrecorded: catch-up then redraws the preview unless its kind
+  // is still at that version. Any other read error rejects.
   async lookVersion(id: string): Promise<number | null> {
     if (!existsSync(pathFor(this.dir, id))) {
       return null;

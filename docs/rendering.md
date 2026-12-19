@@ -145,7 +145,7 @@ If the new render fails, the old preview stays. On the Worker, the usual
 [wait after a failure](cloudflare.md#check-gallery-previews) applies.
 
 Node.js writes the version to `<id>.look` beside `<id>.jpg` in the preview directory.
-It writes the JPEG first. If the server stops between the two writes, the old record stays.
-Catch-up then redraws the preview once, unless that record matches the current version.
+It writes the JPEG first. If the server stops between the two writes, the previous record stays,
+or a first preview has no record. Catch-up then redraws the preview once, unless the version matches.
 The Worker stores the version as the `look` custom metadata of the `thumbs/<id>.jpg` object.
 Removing an artifact removes its version record with its preview.

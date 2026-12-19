@@ -523,7 +523,6 @@ async function publishImage(testEnv: WorkerEnv) {
   return { ...addedArtifactSchema.parse(JSON.parse(result.content[0]?.text ?? '{}')), headers };
 }
 
-// Writes a failure record as the consumer stores it, with a chosen retry time.
 async function publishMarkdown(testEnv: WorkerEnv): Promise<string> {
   const { id } = await createWorkerServices(testEnv).artifacts.createArtifact({
     content: new TextEncoder().encode('# Notes'),
@@ -536,6 +535,7 @@ async function publishMarkdown(testEnv: WorkerEnv): Promise<string> {
   return id;
 }
 
+// Writes a failure record as the consumer stores it, with a chosen retry time.
 async function putFailure(id: string, failures: number, retryAt: Date) {
   await env.MUNINN_BUCKET.put(`thumb-failures/${id}`, new Uint8Array(), {
     customMetadata: { failures: String(failures), retryAt: retryAt.toISOString() },
