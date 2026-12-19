@@ -54,20 +54,25 @@ describe('forbiddenImports', () => {
     expect(forbiddenImports(bundle)).toContain('node:fs (imports fs)');
   });
 
-  it('still rejects subpaths, unknown importers and packages nested under Playwright', () => {
-    const bundle = metafile({ imports: ['node:fs', 'fs', 'node:fs/promises'] });
+  it('allows the Cloudflare Playwright package to import fs/promises, and nothing else to', () => {
+    const bundle = metafile({ imports: ['node:fs/promises'] });
     bundle.inputs['node_modules/@cloudflare/playwright/lib/a.js'] = {
       imports: [{ path: 'node:fs/promises' }],
     };
-    bundle.inputs['node_modules/@cloudflare/playwright/node_modules/other/index.js'] = {
-      imports: [{ path: 'node:fs' }],
-    };
+    expect(forbiddenImports(bundle)).toEqual([]);
+    bundle.inputs['src/worker.ts'] = { imports: [{ path: 'node:fs/promises' }] };
     expect(forbiddenImports(bundle)).toEqual([
-      'node:fs (imports fs)',
-      'node:fs (imports node:fs)',
       'node:fs (imports node:fs/promises)',
       'node:fs/promises (imports node:fs/promises)',
     ]);
+  });
+
+  it('still rejects unknown importers and packages nested under Playwright', () => {
+    const bundle = metafile({ imports: ['node:fs', 'fs'] });
+    bundle.inputs['node_modules/@cloudflare/playwright/node_modules/other/index.js'] = {
+      imports: [{ path: 'node:fs' }],
+    };
+    expect(forbiddenImports(bundle)).toEqual(['node:fs (imports fs)', 'node:fs (imports node:fs)']);
   });
 
   it('does not trust a project directory named like the Cloudflare package', () => {

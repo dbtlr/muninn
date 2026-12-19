@@ -41,10 +41,13 @@ function inputMatches(path: string, forbidden: string): boolean {
   return !forbidden.startsWith('node:') && `/${path}`.includes(`/node_modules/${forbidden}/`);
 }
 
-// The Workers Playwright fork uses workerd's fs compatibility layer.
-// Wrangler also rewrites its require('fs') through a virtual module.
-// Allow each spelling only with a known importer, including every caller
-// of the shim. Nested packages have their own node_modules boundary.
+// The Workers Playwright fork uses workerd's fs compatibility layer,
+// node:fs and node:fs/promises. Wrangler also rewrites its require('fs')
+// through a virtual module. Allow each spelling only with a known importer,
+// including every caller of the shim. Nested packages have their own
+// node_modules boundary.
+const PLAYWRIGHT_FS_SPECIFIERS = ['fs', 'node:fs', 'fs/promises', 'node:fs/promises'];
+
 function onlyPlaywrightImports(inputs: Metafile['inputs'], specifier: string): boolean {
   const importers = Object.entries(inputs)
     .filter(([, module]) => module.imports.some(({ path }) => path === specifier))
@@ -52,7 +55,7 @@ function onlyPlaywrightImports(inputs: Metafile['inputs'], specifier: string): b
   return (
     importers.length > 0 &&
     importers.every((name) => {
-      if (name === 'node-built-in-modules:fs' && specifier === 'fs') {
+      if (name === `node-built-in-modules:${specifier}`) {
         return onlyPlaywrightImports(inputs, name);
       }
       return (
@@ -66,7 +69,7 @@ function onlyPlaywrightImports(inputs: Metafile['inputs'], specifier: string): b
 export function forbiddenImports(metafile: Metafile): string[] {
   const found = new Set<string>();
   const allowedFs = new Set(
-    ['fs', 'node:fs'].filter((name) => onlyPlaywrightImports(metafile.inputs, name)),
+    PLAYWRIGHT_FS_SPECIFIERS.filter((name) => onlyPlaywrightImports(metafile.inputs, name)),
   );
   for (const { imports } of Object.values(metafile.outputs)) {
     for (const { path } of imports) {

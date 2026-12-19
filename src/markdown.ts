@@ -292,4 +292,4 @@ export type MarkdownRenderer = { render: (markdown: string) => RenderedMarkdown;
 // the language table in code-languages.ts or a markdown-it upgrade: stored
 // renderings from another version are rendered again when next viewed. A
 // test in markdown.test.ts pins the version to a fingerprint of those.
-export const markdownRenderer: MarkdownRenderer = { render: renderMarkdownToHtml, version: 1 };
+export const markdownRenderer: MarkdownRenderer = { render: renderMarkdownToHtml, version: 2 };
