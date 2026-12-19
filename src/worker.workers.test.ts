@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { LOGIN_ATTEMPT_LIMIT } from './auth/owner-auth.js';
 import { D1SecretStore } from './data/d1-secret-store.js';
 import { emptyBucket } from './data/r2-bucket.test-support.js';
+import { mcpCall, toolResponseSchema } from './mcp/http.test-support.js';
+import { ownerToAgentContract } from './secrets/owner-to-agent.test-support.js';
 import { createSecretService } from './secrets/service.js';
 import {
   createBrowserRenderingRenderer,
@@ -136,24 +138,6 @@ async function logIn(testEnv = workerEnv()): Promise<string> {
   return `${SESSION_COOKIE}=${token ?? ''}`;
 }
 
-function mcpCall(method: string, params: object, headers: Record<string, string> = {}) {
-  return {
-    body: JSON.stringify({ id: 1, jsonrpc: '2.0', method, params }),
-    headers: {
-      Accept: 'application/json, text/event-stream',
-      'Content-Type': 'application/json',
-      ...headers,
-    },
-    method: 'POST',
-  };
-}
-
-const toolResponseSchema = z.object({
-  result: z.object({
-    content: z.array(z.object({ text: z.string() })),
-    isError: z.boolean().optional(),
-  }),
-});
 const addedArtifactSchema = z.object({ id: z.string(), url: z.string() });
 
 describe('worker configuration', () => {
@@ -347,6 +331,8 @@ describe('worker owner auth', () => {
 });
 
 describe('worker MCP', () => {
+  ownerToAgentContract({ baseUrl: BASE_URL, logIn, request: call });
+
   it('refuses a request without an API key', async () => {
     const res = await call(
       '/mcp',
