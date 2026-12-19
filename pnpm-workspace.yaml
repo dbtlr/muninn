@@ -1,5 +1,11 @@
 allowBuilds:
   esbuild: true
   workerd: true
+# vite-plus 1.x requires vite to resolve to its own core build.
 overrides:
   vite: 'npm:@voidzero-dev/vite-plus-core@8.4.4000'
+# Only @hono/mcp's OAuth entry (@hono/mcp/auth) uses hono-rate-limiter, and
+# Muninn does not import it. Its peer range has not caught up with hono 5.
+peerDependencyRules:
+  allowedVersions:
+    hono-rate-limiter>hono: '5'
