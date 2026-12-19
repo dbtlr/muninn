@@ -522,6 +522,29 @@ async function publishImage(testEnv: WorkerEnv) {
   return { ...addedArtifactSchema.parse(JSON.parse(result.content[0]?.text ?? '{}')), headers };
 }
 
+// Writes a failure record as the consumer stores it, with a chosen retry time.
+async function putFailure(id: string, failures: number, retryAt: Date) {
+  await env.MUNINN_BUCKET.put(`thumb-failures/${id}`, new Uint8Array(), {
+    customMetadata: { failures: String(failures), retryAt: retryAt.toISOString() },
+  });
+}
+
+// One scheduled scan, then one queue delivery of whatever it sent, with a
+// fresh fake renderer set up by `arrange`. Returns how many pages it opened.
+async function scanAndDrain(
+  queue: ReturnType<typeof queueBinding>,
+  testEnv: WorkerEnv,
+  arrange: (fake: ReturnType<typeof mockRenderer>) => void,
+): Promise<number> {
+  queue.sendBatch.mockClear();
+  await worker.scheduled(createScheduledController(), testEnv, createExecutionContext());
+  const sent = queue.sendBatch.mock.calls.flatMap(([batch]) => batch.map((m) => m.body));
+  const fake = mockRenderer();
+  arrange(fake);
+  await worker.queue({ messages: sent.map((body) => message(body)) }, testEnv);
+  return fake.render.mock.calls.length;
+}
+
 describe('Worker gallery previews', () => {
   it('queues only the id on publication and drops the stored preview on removal', async () => {
     const queue = queueBinding();
@@ -613,13 +636,114 @@ describe('Worker gallery previews', () => {
     expect(messages.map((m) => m.retry.mock.calls.length)).toEqual([1, 0, 0, 0]);
     expect(messages.map((m) => m.ack.mock.calls.length)).toEqual([0, 1, 1, 1]);
     expect(fake.close).toHaveBeenCalledOnce();
-    const { thumbnails } = createWorkerServices(testEnv);
+    const { previewFailures, thumbnails } = createWorkerServices(testEnv);
     await expect(Promise.all(messages.map((m) => thumbnails.has(m.body)))).resolves.toEqual([
       false,
       false,
       false,
       true,
     ]);
+    // An unavailable browser is an outage, not a failure of this file.
+    await expect(
+      Promise.all(messages.map((m) => previewFailures.isWaiting(m.body))),
+    ).resolves.toEqual([false, true, true, false]);
+  });
+
+  it('renders a file that keeps failing once across scheduled scans while it waits', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    await publishImage(testEnv);
+    let renders = 0;
+    for (let scan = 0; scan < 3; scan += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- each scan sees the previous one's record
+      renders += await scanAndDrain(queue, testEnv, (fake) =>
+        fake.render.mockRejectedValue(new Error('Thumbnail render passed its 15000 ms deadline')),
+      );
+    }
+    expect(renders).toBe(1);
+  });
+
+  it('renders a declined file once across scheduled scans while it waits', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    await publishImage(testEnv);
+    let renders = 0;
+    for (let scan = 0; scan < 2; scan += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- each scan sees the previous one's record
+      renders += await scanAndDrain(queue, testEnv, (fake) => fake.render.mockResolvedValue(null));
+    }
+    expect(renders).toBe(1);
+  });
+
+  it('opens a page once for queued copies of a failing file and acknowledges every copy', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const { id } = await publishImage(testEnv);
+    for (let scan = 0; scan < 3; scan += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- scans run one after another
+      await worker.scheduled(createScheduledController(), testEnv, createExecutionContext());
+    }
+    const copies = queue.sendBatch.mock.calls.flatMap(([batch]) => batch.map((m) => m.body));
+    expect(copies).toEqual([id, id, id]);
+
+    const fake = mockRenderer();
+    fake.render.mockRejectedValue(new Error('bad page'));
+    const messages = copies.map((body) => message(body));
+    await worker.queue({ messages }, testEnv);
+
+    expect(fake.render).toHaveBeenCalledOnce();
+    expect(messages.map((m) => m.ack.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(messages.map((m) => m.retry.mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it('tries a failing file again once its wait has passed and then waits longer', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const { id } = await publishImage(testEnv);
+    await putFailure(id, 1, new Date(Date.now() - 1000));
+
+    const renders = await scanAndDrain(queue, testEnv, (fake) =>
+      fake.render.mockRejectedValue(new Error('bad page')),
+    );
+
+    expect(renders).toBe(1);
+    const record = await env.MUNINN_BUCKET.head(`thumb-failures/${id}`);
+    expect(record?.customMetadata?.failures).toBe('2');
+    await expect(createWorkerServices(testEnv).previewFailures.isWaiting(id)).resolves.toBe(true);
+  });
+
+  it('forgets the failures of a file once its preview is stored', async () => {
+    const testEnv = workerEnv();
+    const { id } = await publishImage(testEnv);
+    await putFailure(id, 3, new Date(Date.now() - 1000));
+    const fake = mockRenderer();
+    fake.render.mockResolvedValue(Uint8Array.of(42));
+
+    await worker.queue({ messages: [message(id)] }, testEnv);
+
+    await expect(createWorkerServices(testEnv).thumbnails.has(id)).resolves.toBe(true);
+    await expect(env.MUNINN_BUCKET.head(`thumb-failures/${id}`)).resolves.toBeNull();
+  });
+
+  it('drops the failure record when its artifact is removed, even during a render', async () => {
+    const testEnv = workerEnv();
+    const removed = await publishImage(testEnv);
+    const removedDuringRender = await publishImage(testEnv);
+    const { artifacts, previewFailures } = createWorkerServices(testEnv);
+    await previewFailures.record(removed.id);
+
+    await artifacts.removeArtifact(removed.id);
+    const fake = mockRenderer();
+    fake.render.mockImplementation(async () => {
+      await artifacts.removeArtifact(removedDuringRender.id);
+      throw new Error('page closed');
+    });
+    await worker.queue({ messages: [message(removedDuringRender.id)] }, testEnv);
+
+    await expect(env.MUNINN_BUCKET.head(`thumb-failures/${removed.id}`)).resolves.toBeNull();
+    await expect(
+      env.MUNINN_BUCKET.head(`thumb-failures/${removedDuringRender.id}`),
+    ).resolves.toBeNull();
   });
 
   it('backfills existing images without queuing stored previews or PDFs', async () => {
@@ -642,6 +766,22 @@ describe('Worker gallery previews', () => {
     await worker.scheduled(createScheduledController(), testEnv, createExecutionContext());
 
     expect(queue.sendBatch).toHaveBeenCalledExactlyOnceWith([{ body: pending.id }]);
+  });
+
+  it('backfills a missed send and a file whose wait has passed, but not one still waiting', async () => {
+    const queue = queueBinding();
+    queue.send.mockRejectedValue(new Error('queue offline'));
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const missed = await publishImage(testEnv);
+    const due = await publishImage(testEnv);
+    const waiting = await publishImage(testEnv);
+    await putFailure(due.id, 2, new Date(Date.now() - 1000));
+    await putFailure(waiting.id, 2, new Date(Date.now() + 60 * 60 * 1000));
+
+    await worker.scheduled(createScheduledController(), testEnv, createExecutionContext());
+
+    const sent = queue.sendBatch.mock.calls.flatMap(([batch]) => batch.map((m) => m.body));
+    expect(sent.toSorted()).toEqual([missed.id, due.id].toSorted());
   });
 
   it('still sweeps expired secrets if the backfill fails', async () => {

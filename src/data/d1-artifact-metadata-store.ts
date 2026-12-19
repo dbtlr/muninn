@@ -72,8 +72,9 @@ function parseRenderingBlob(bytes: Uint8Array): RenderingBlob | null {
 //
 // A Markdown rendering's HTML and table of contents do not fit a D1 row,
 // which holds about 2 MB while an artifact may be 10 MB, so they live in R2
-// as `renderings/<id>`, a prefix apart from content (`files/`) and
-// thumbnails (`thumbs/`) in a shared bucket. The `artifact_renderings` row
+// as `renderings/<id>`, a prefix apart from content (`files/`), thumbnails
+// (`thumbs/`) and preview failure records (`thumb-failures/`) in a shared
+// bucket. The `artifact_renderings` row
 // keeps the renderer version and the flags, with an empty `html` and a null
 // `toc`, because the schema is shared with SQLite.
 //

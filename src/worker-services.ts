@@ -9,6 +9,7 @@ import { D1OwnerAuthStore } from './data/d1-owner-auth-store.js';
 import { D1SecretStore } from './data/d1-secret-store.js';
 import { R2ArtifactContentStore } from './data/r2-artifact-content-store.js';
 import type { ListableR2Bucket } from './data/r2-bucket.js';
+import { R2PreviewFailureStore } from './data/r2-preview-failure-store.js';
 import { R2ThumbnailStore } from './data/r2-thumbnail-store.js';
 import { legacyEnvNames } from './legacy-env.js';
 import { createSecretService } from './secrets/service.js';
@@ -99,6 +100,7 @@ export function resolveWorkerConfig(env: WorkerEnv) {
 
 export type WorkerServices = AppServices & {
   auth: OwnerAuth;
+  previewFailures: R2PreviewFailureStore;
   secrets: SecretService;
   publicBaseUrl: string;
   thumbnails: R2ThumbnailStore;
@@ -117,6 +119,7 @@ export function createWorkerServices(env: WorkerEnv): WorkerServices {
     new R2ArtifactContentStore(env.MUNINN_BUCKET),
   );
   const thumbnails = new R2ThumbnailStore(env.MUNINN_BUCKET);
+  const previewFailures = new R2PreviewFailureStore(env.MUNINN_BUCKET);
   const artifacts = withThumbnails(base, {
     enqueue: async (id, mediaType) => {
       if (!canCapture({ mediaType })) {
@@ -136,12 +139,18 @@ export function createWorkerServices(env: WorkerEnv): WorkerServices {
       } catch {
         console.error(`Could not remove preview for ${id} after deleting its artifact.`);
       }
+      try {
+        await previewFailures.clear(id);
+      } catch {
+        console.error(`Could not remove the preview failure record for ${id}.`);
+      }
     },
   });
   return {
     artifacts,
     auth,
     mcp: artifacts,
+    previewFailures,
     publicBaseUrl,
     secrets: createSecretService({ store: new D1SecretStore(env.MUNINN_DB) }),
     thumbnails,

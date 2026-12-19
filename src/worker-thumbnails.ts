@@ -12,6 +12,24 @@ export type PreviewBatch = {
   messages: readonly { body: unknown; ack: () => void; retry: () => void }[];
 };
 
+// Counts a failure or decline so later scans and queued copies wait before
+// opening another page. Removal clears the record before or after this write,
+// so check again afterwards and drop a record left for a removed artifact.
+// A record that cannot be written is reported. The next scan tries again.
+async function recordFailure(id: string, services: WorkerServices): Promise<void> {
+  const { artifacts, previewFailures } = services;
+  try {
+    const { retryAt } = await previewFailures.record(id);
+    if ((await artifacts.findArtifact(id)) === null) {
+      await previewFailures.clear(id);
+      return;
+    }
+    console.error(`Preview rendering failed for ${id}. Next try after ${retryAt.toISOString()}.`);
+  } catch {
+    console.error(`Preview rendering failed for ${id}. Could not record the failure.`);
+  }
+}
+
 // The queue carries only IDs. A delayed job gets a fresh, single-artifact
 // read at render time. Do not log browser errors containing the signed URL.
 async function renderOne(
@@ -19,9 +37,13 @@ async function renderOne(
   services: WorkerServices,
   renderer: ThumbnailRenderer,
 ): Promise<void> {
-  const { artifacts, auth, publicBaseUrl, thumbnails } = services;
+  const { artifacts, auth, previewFailures, publicBaseUrl, thumbnails } = services;
   const artifact = await artifacts.findArtifact(id);
   if (artifact === null || !canCapture(artifact) || (await thumbnails.has(id))) {
+    return;
+  }
+  // A copy queued before an earlier failure, or by an upload, waits as well.
+  if (await previewFailures.isWaiting(id)) {
     return;
   }
   const url = publicBaseUrl + (await auth.artifactUrls.signedPath(id));
@@ -32,10 +54,15 @@ async function renderOne(
     if (error instanceof RenderUnavailableError) {
       throw error;
     }
-    console.error(`Preview rendering failed for ${id}.`);
+    await recordFailure(id, services);
+    return;
+  }
+  if (bytes === null) {
+    await recordFailure(id, services);
     return;
   }
   await storePreview(id, bytes, artifacts.findArtifact, thumbnails);
+  await previewFailures.clear(id);
 }
 
 // One serial consumer shares a connection across a batch. A transient
@@ -73,13 +100,18 @@ export async function renderBatch(
 }
 
 // Cloudflare Queues accepts up to 100 messages per sendBatch. The consumer
-// checks again because an upload may already have queued the same ID.
+// checks again because an upload may already have queued the same ID. A
+// preview that failed recently waits out its backoff instead of being sent.
 export async function backfillPreviews(
   services: WorkerServices,
   queue: WorkerEnv['MUNINN_THUMBNAILS'],
 ): Promise<void> {
   const artifacts = await services.artifacts.listArtifacts();
-  const ids = await services.thumbnails.missing(artifacts.filter(canCapture).map(({ id }) => id));
+  const missing = await services.thumbnails.missing(
+    artifacts.filter(canCapture).map(({ id }) => id),
+  );
+  const waiting = await services.previewFailures.waiting();
+  const ids = missing.filter((id) => !waiting.has(id));
   const limit = 100;
   for (let index = 0; index < ids.length; index += limit) {
     // oxlint-disable-next-line no-await-in-loop -- bound outstanding sends during a large backfill

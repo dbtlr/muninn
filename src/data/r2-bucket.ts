@@ -5,16 +5,24 @@
 export type R2BucketBinding = {
   delete: (key: string) => Promise<void>;
   get: (key: string) => Promise<{ arrayBuffer: () => Promise<ArrayBuffer> } | null>;
-  head: (key: string) => Promise<object | null>;
-  put: (key: string, value: Uint8Array) => Promise<unknown>;
+  head: (key: string) => Promise<{ customMetadata?: Record<string, string> } | null>;
+  put: (
+    key: string,
+    value: Uint8Array,
+    options?: { customMetadata?: Record<string, string> },
+  ) => Promise<unknown>;
 };
 
 export type ListableR2Bucket = R2BucketBinding & {
   list: (options?: {
     prefix: string;
     cursor?: string;
+    include?: 'customMetadata'[];
   }) => Promise<
-    { objects: { key: string }[] } & ({ truncated: false } | { truncated: true; cursor: string })
+    { objects: { key: string; customMetadata?: Record<string, string> }[] } & (
+      | { truncated: false }
+      | { truncated: true; cursor: string }
+    )
   >;
 };
 

@@ -68,5 +68,7 @@ PDFs always use [placeholders](rendering.md#gallery-previews).
   Verify that the producer and consumer use the same queue. Check Browser Rendering
   limits and confirm that `MUNINN_PUBLIC_BASE_URL` reaches this Worker.
   The scheduled scan queues missing previews every 10 minutes.
+  After a failed render, the Worker waits up to one day before it tries that file again.
+  To try a file again now, delete its `thumb-failures/<id>` object from the R2 bucket.
 
 [All guides](README.md)

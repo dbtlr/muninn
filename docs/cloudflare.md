@@ -83,9 +83,13 @@ The queue carries only artifact IDs. The consumer renders one file at a time,
 reuses a browser session across a batch, and saves JPEGs in R2. If the browser
 service is unavailable, the queue retries the affected message up to three times.
 
-The scheduled scan checks for missing JPEGs independently of queue retries.
-If a file repeatedly fails to render, each ten-minute scan can queue it again.
-These attempts can continue to incur Browser Rendering charges.
+The scheduled scan checks for missing JPEGs every 10 minutes, independently of queue retries.
+If a file fails to render or the renderer declines it, the Worker waits before it tries again.
+The wait is one hour after the first failure. It doubles after each failure, up to one day.
+During the wait, the scan skips the file and the consumer does not open a page for queued copies.
+The Worker records each wait as an R2 object under `thumb-failures/<id>`.
+A stored preview or the removal of the file deletes the record.
+An unavailable browser service does not start a wait. The queue retries those messages instead.
 See [Troubleshooting](troubleshooting.md#an-image-or-preview-is-missing) if placeholders persist.
 
 ## Test locally
