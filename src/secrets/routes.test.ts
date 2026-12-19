@@ -12,6 +12,7 @@ import type { ArtifactService } from '../data/store.js';
 import { createByteNativeArtifactService } from '../data/store.js';
 import { SecretLimitError } from './errors.js';
 import { parseHandle } from './handle.js';
+import { ownerToAgentContract } from './owner-to-agent.test-support.js';
 import {
   CLAIM_LIFETIME_SECONDS,
   createSecretService,
@@ -848,6 +849,12 @@ describe('secret routes with an owner password', () => {
       store: await SqliteOwnerAuthStore.open(join(dataDir, 'artifacts.db')),
     });
     app = createApp({ artifacts, auth, mcp: artifacts, secrets });
+  });
+
+  ownerToAgentContract({
+    baseUrl: BASE_URL,
+    logIn: () => logIn(app),
+    request: (path, init) => app.request(path, init),
   });
 
   it('refuses a reveal from another origin, or with none, and keeps the secret', async () => {
