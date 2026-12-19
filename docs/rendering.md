@@ -103,7 +103,7 @@ URL also gets signed links for its embedded files.
 The gallery shows a placeholder until the preview JPEG is ready. Refresh the gallery
 to see a new preview. PDFs keep their placeholder.
 
-On Node.js, the server queues missing previews at startup. If Chromium is missing,
+On Node.js, the server queues missing and outdated previews at startup. If Chromium is missing,
 the server logs a notice and still serves artifacts. The diagram shows the Node.js renderer.
 
 ```mermaid
@@ -122,7 +122,7 @@ deadline. The [separate browser](architecture.md#preview-isolation) runs only
 the Mermaid bundle. It has no network access.
 
 The [Cloudflare Worker](cloudflare.md#check-gallery-previews) queues new uploads and
-scans for missing previews every 10 minutes. Browser Rendering captures each page
+scans for missing and outdated previews every 10 minutes. Browser Rendering captures each page
 without running the separate Mermaid renderer. Markdown previews show diagram source.
 
 ### Refresh previews after a look change
@@ -145,6 +145,7 @@ If the new render fails, the old preview stays. On the Worker, the usual
 [wait after a failure](cloudflare.md#check-gallery-previews) applies.
 
 Node.js writes the version to `<id>.look` beside `<id>.jpg` in the preview directory.
-It writes the JPEG first. If the server stops between the two writes, the preview is drawn again once.
+It writes the JPEG first. If the server stops between the two writes, the old record stays.
+Catch-up then redraws the preview once, unless that record matches the current version.
 The Worker stores the version as the `look` custom metadata of the `thumbs/<id>.jpg` object.
 Removing an artifact removes its version record with its preview.

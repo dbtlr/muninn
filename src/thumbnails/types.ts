@@ -14,8 +14,10 @@ export type ThumbnailRenderer = {
 };
 
 // One preview JPEG per artifact, with the look version that drew it (see
-// look.ts). A write replaces the previous preview in one step, so a reader
-// sees the old preview or the new one, never neither.
+// look.ts). A write replaces the previous JPEG in one step, so a reader sees
+// the old preview or the new one, never neither. A store may record the
+// version in a second step after the JPEG (the filesystem store does), so
+// lookVersion can briefly report the previous version.
 export type ThumbnailStore = {
   // The stored preview's look version: null when there is no preview, and
   // UNRECORDED_LOOK_VERSION for a preview stored without a record.
