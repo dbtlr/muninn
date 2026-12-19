@@ -9,7 +9,7 @@
 # WORKDIR and the COPY layout below such that dist/server.js ends up at
 # <WORKDIR>/dist/server.js and dist/public/ stays alongside it.
 
-FROM node:24-trixie-slim AS builder
+FROM node:26-trixie-slim AS builder
 WORKDIR /app
 # apt runs without a terminal during the build; this keeps debconf from
 # trying interactive frontends. ARG does not reach the running container.
@@ -19,17 +19,18 @@ ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
-RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Node.js 26 ships without Corepack, so npm installs the pnpm version that
+# packageManager pins.
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 RUN VITE_GIT_HOOKS=0 pnpm install --frozen-lockfile
 COPY tsconfig.json vite.config.ts ./
 COPY src ./src
 RUN pnpm run build
 
-FROM node:24-trixie-slim AS runner
+FROM node:26-trixie-slim AS runner
 WORKDIR /app
 ARG DEBIAN_FRONTEND=noninteractive
-RUN corepack enable
 
 # Gallery previews are screenshots taken by a headless Chromium driven over
 # CDP by playwright-core (src/thumbnails/playwright-renderer.ts). Debian's
@@ -79,10 +80,12 @@ ENV MUNINN_FILES_DIR=/app/data/files
 ENV MUNINN_THUMBS_DIR=/app/data/thumbs
 ENV MUNINN_CHROMIUM_PATH=/usr/bin/chromium-headless-shell
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# The runtime needs node_modules only: pnpm's package store and corepack's
-# copy of pnpm (about 230 MB together) stay out of the layer.
-RUN pnpm install --frozen-lockfile --prod --ignore-scripts \
-  && rm -rf /root/.cache /root/.local/share/pnpm
+# The runtime needs node_modules only: pnpm itself, its package store and
+# npm's cache stay out of the layer.
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')" \
+  && pnpm install --frozen-lockfile --prod --ignore-scripts \
+  && npm uninstall --global pnpm \
+  && rm -rf /root/.cache /root/.local/share/pnpm /root/.npm
 COPY --from=builder /app/dist ./dist
 # The SQL migrations are read at startup from <app root>/migrations.
 COPY migrations ./migrations

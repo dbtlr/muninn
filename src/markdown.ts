@@ -1,12 +1,7 @@
-import MarkdownIt from 'markdown-it';
+import markdownit from 'markdown-it';
+import type { MarkdownIt, Token } from 'markdown-it';
 
 import { resolveCodeLanguage } from './code-languages.js';
-
-// @types/markdown-it exposes the parsed-token shape only via `MarkdownIt`'s
-// `export =` namespace merge, which trips over this project's
-// `verbatimModuleSyntax`; deriving it from `parse`'s own return type instead
-// sidesteps that entirely and stays exactly as accurate.
-type Token = ReturnType<InstanceType<typeof MarkdownIt>['parse']>[number];
 
 const MERMAID_LANG = 'mermaid';
 
@@ -226,7 +221,7 @@ function renderToc(headings: HeadingInfo[]): string | undefined {
 // once at module load. Code is highlighted in the browser, not here: every
 // fence but mermaid gets markdown-it's default escaped
 // `<pre><code class="language-x">`.
-const markdownIt: MarkdownIt = new MarkdownIt({
+const markdownIt: MarkdownIt = markdownit({
   // `lang` here is markdown-it's own already-unescaped, already-split
   // `langName` (see fenceLangName's comment) — routed through the same
   // `isMermaidLangName` predicate `isMermaidFence` uses, so this and
@@ -292,4 +287,4 @@ export type MarkdownRenderer = { render: (markdown: string) => RenderedMarkdown;
 // the language table in code-languages.ts or a markdown-it upgrade: stored
 // renderings from another version are rendered again when next viewed. A
 // test in markdown.test.ts pins the version to a fingerprint of those.
-export const markdownRenderer: MarkdownRenderer = { render: renderMarkdownToHtml, version: 1 };
+export const markdownRenderer: MarkdownRenderer = { render: renderMarkdownToHtml, version: 3 };

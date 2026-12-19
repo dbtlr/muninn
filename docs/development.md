@@ -2,7 +2,7 @@
 
 ## Install dependencies
 
-Use Node.js 24 or later and pnpm 11. The [package manifest](../package.json) pins the
+Use Node.js 26 or later and pnpm 11. The [package manifest](../package.json) pins the
 pnpm version. Run commands from the repository root.
 
 If you already have pnpm 11, skip to the dependency install. Otherwise, choose one setup method.
@@ -68,7 +68,7 @@ pnpm worker:check
 The formatter checks files without writing them. The lint step also checks types.
 The build prepares the Node.js server and browser assets. The Worker check builds a bundle
 without deploying it. It rejects Node-only dependencies such as `node:sqlite`.
-Only `@cloudflare/playwright` can use the Worker's `fs` compatibility layer in this bundle.
+Only `@cloudflare/playwright` can use the Worker's `fs` and `fs/promises` compatibility layer in this bundle.
 
 Vitest runs two projects. The `node` project tests Node.js. The `workers` project runs
 `*.workers.test.ts` files in workerd. Miniflare supplies local D1 and R2 bindings.

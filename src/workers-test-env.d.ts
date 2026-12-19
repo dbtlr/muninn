@@ -2,7 +2,7 @@
 // gives to `*.workers.test.ts` files. Only the parts those tests use are
 // declared, because the full Workers runtime types clash with the DOM lib.
 declare module 'cloudflare:workers' {
-  import type { D1Migration } from '@cloudflare/vitest-pool-workers';
+  import type { D1Migration } from '@cloudflare/vitest-plugin';
 
   import type { D1DatabaseBinding } from './data/d1-database.js';
   import type { ListableR2Bucket } from './data/r2-bucket.js';
@@ -17,7 +17,7 @@ declare module 'cloudflare:workers' {
 }
 
 declare module 'cloudflare:test' {
-  import type { D1Migration } from '@cloudflare/vitest-pool-workers';
+  import type { D1Migration } from '@cloudflare/vitest-plugin';
 
   import type { D1DatabaseBinding } from './data/d1-database.js';
 

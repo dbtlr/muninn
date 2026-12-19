@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
-import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-pool-workers';
-import { defineConfig, toolingPlugin } from '@dbtlr/tooling';
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import type { Plugin } from 'vite';
+import { defineConfig } from 'vite-plus';
 
 import { MIGRATIONS_DIR } from './src/migrations-dir.js';
 import { THUMBNAIL_MERMAID_BUNDLE } from './src/thumbnails/mermaid-bundle.js';
@@ -30,7 +30,23 @@ function thumbnailMermaidBundle(): Plugin {
   };
 }
 
-// Composition path: toolingPlugin batteries (node: true, pack) — `dev` runs the
+// Paths no formatter or linter should read: build and test output, package
+// manager files, generated code, and agent working directories.
+const IGNORED_PATHS = [
+  'dist/**',
+  'build/**',
+  '.turbo/**',
+  '.vite/**',
+  'coverage/**',
+  'node_modules',
+  'pnpm-lock.yaml',
+  '**/*.gen.{js,ts}',
+  '**/*.generated.{js,ts}',
+  '.claude/**',
+  '.codex/**',
+];
+
+// `pack` builds the server: `dev` runs the
 // server straight off src/ via tsx watch, but `build` needs a real production
 // artifact: a prod-only `npm/pnpm install` skips devDependencies (tsx included),
 // so shipping TS source for tsx to run at start time breaks a slim Docker image.
@@ -56,12 +72,11 @@ export default defineConfig({
   // file exists right there in dist/public.
   base: '/assets/',
   build: {
-    // Mermaid's own largest lazily-loaded diagram-renderer chunk is ~663 kB
-    // — expected and fine (it's an extra chunk file, only fetched for the
-    // diagram type actually used, never the server bundle); raised past that
-    // so the build doesn't print a size warning for a chunk that's supposed
-    // to be that size.
-    chunkSizeWarningLimit: 700,
+    // The largest lazily loaded chunks are Shiki's C++ grammar (~797 kB) and
+    // Mermaid's largest diagram renderer (~662 kB). Each is an extra chunk
+    // file, fetched only for the language or diagram type a page uses and
+    // never part of the server bundle, so the limit sits just above them.
+    chunkSizeWarningLimit: 800,
     emptyOutDir: true,
     outDir: 'dist/public',
     rollupOptions: {
@@ -86,62 +101,141 @@ export default defineConfig({
       },
     },
   },
-  plugins: [
-    toolingPlugin({
-      lint: {
-        overrides: [
-          // The data store is single-user KISS: synchronous fs calls paired
-          // with node:sqlite's synchronous DatabaseSync, not async I/O we
-          // forgot to await.
-          { files: ['src/data/**/*.ts'], rules: { 'node/no-sync': 'off' } },
-          // The thumbnail render rules both runtimes share, and the Worker's
-          // Browser Rendering renderer. The Worker bundle must be able to
-          // reach them. Rather than track which Node built-ins
-          // workerd provides, they take only types from Node, Playwright,
-          // and the Node-only renderer modules, and must spell built-ins
-          // with the node: prefix so the pattern sees them.
-          {
-            files: [
-              'src/thumbnails/browser-rendering-renderer.ts',
-              'src/thumbnails/capture.ts',
-              'src/thumbnails/settle.ts',
-              'src/thumbnails/types.ts',
-            ],
-            rules: {
-              'no-restricted-imports': [
-                'error',
+  // vp fmt: single quotes and case-insensitive import sorting. Markdown keeps
+  // its hand formatting.
+  fmt: {
+    ignorePatterns: ['**/*.{md,mdx,markdown}', ...IGNORED_PATHS],
+    singleQuote: true,
+    sortImports: { ignoreCase: true },
+  },
+  // vp lint: oxlint with type-aware rules and a type check. Correctness, perf
+  // and suspicious rules are errors, style rules warnings, and any warning
+  // fails the run. The rules turned off below are style choices this
+  // codebase does not follow.
+  lint: {
+    categories: {
+      correctness: 'error',
+      nursery: 'off',
+      pedantic: 'off',
+      perf: 'error',
+      restriction: 'off',
+      style: 'warn',
+      suspicious: 'error',
+    },
+    ignorePatterns: IGNORED_PATHS,
+    options: { denyWarnings: true, typeAware: true, typeCheck: true },
+    overrides: [
+      {
+        files: ['tests/**/*.ts', '**/*.test.ts'],
+        plugins: ['vitest'],
+        rules: {
+          'max-statements': 'off',
+          'unicorn/max-nested-calls': 'off',
+          'vitest/max-expects': 'off',
+          'vitest/no-hooks': 'off',
+          'vitest/no-importing-vitest-globals': 'off',
+          'vitest/padding-around-all': 'off',
+          'vitest/padding-around-expect-groups': 'off',
+          'vitest/prefer-called-exactly-once-with': 'off',
+          'vitest/prefer-called-once': 'off',
+          'vitest/prefer-called-times': 'off',
+          'vitest/prefer-called-with': 'off',
+          'vitest/prefer-describe-function-title': 'off',
+          'vitest/prefer-expect-assertions': 'off',
+          'vitest/prefer-import-in-mock': 'off',
+          'vitest/prefer-importing-vitest-globals': 'off',
+          'vitest/prefer-lowercase-title': 'off',
+          'vitest/prefer-strict-boolean-matchers': 'off',
+          'vitest/prefer-strict-equal': 'off',
+          'vitest/prefer-to-be': 'off',
+          'vitest/prefer-to-be-falsy': 'off',
+          'vitest/prefer-to-be-truthy': 'off',
+          'vitest/prefer-todo': 'off',
+          'vitest/require-hook': 'off',
+          'vitest/require-mock-type-parameters': 'off',
+          'vitest/require-top-level-describe': 'off',
+        },
+      },
+      // The data store is single-user KISS: synchronous fs calls paired
+      // with node:sqlite's synchronous DatabaseSync, not async I/O we
+      // forgot to await.
+      { files: ['src/data/**/*.ts'], rules: { 'node/no-sync': 'off' } },
+      // The thumbnail render rules both runtimes share, and the Worker's
+      // Browser Rendering renderer. The Worker bundle must be able to
+      // reach them. Rather than track which Node built-ins
+      // workerd provides, they take only types from Node, Playwright,
+      // and the Node-only renderer modules, and must spell built-ins
+      // with the node: prefix so the pattern sees them.
+      {
+        files: [
+          'src/thumbnails/browser-rendering-renderer.ts',
+          'src/thumbnails/capture.ts',
+          'src/thumbnails/settle.ts',
+          'src/thumbnails/types.ts',
+        ],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
                 {
-                  patterns: [
-                    {
-                      allowTypeImports: true,
-                      group: [
-                        // Every Node built-in, then the modules the Worker
-                        // bundle check forbids, each with its subpaths.
-                        'node:*',
-                        'node:*/**',
-                        ...FORBIDDEN_MODULES.flatMap((name) => [name, `${name}/**`]),
-                        // Any extension: the tsconfig allows importing .ts.
-                        '**/chromium-launch.*',
-                        '**/mermaid-renderer.*',
-                        '**/playwright-renderer.*',
-                      ],
-                      message:
-                        'Worker-reachable thumbnail code may import only types from Node-only modules.',
-                    },
+                  allowTypeImports: true,
+                  group: [
+                    // Every Node built-in, then the modules the Worker
+                    // bundle check forbids, each with its subpaths.
+                    'node:*',
+                    'node:*/**',
+                    ...FORBIDDEN_MODULES.flatMap((name) => [name, `${name}/**`]),
+                    // Any extension: the tsconfig allows importing .ts.
+                    '**/chromium-launch.*',
+                    '**/mermaid-renderer.*',
+                    '**/playwright-renderer.*',
                   ],
+                  message:
+                    'Worker-reachable thumbnail code may import only types from Node-only modules.',
                 },
               ],
-              'unicorn/prefer-node-protocol': 'error',
             },
-          },
-        ],
+          ],
+          'unicorn/prefer-node-protocol': 'error',
+        },
       },
-      node: true,
-      pack: { dts: false, entry: ['src/server.ts'], exports: false, fixedExtension: false },
-    }),
-    tailwindcss(),
-    thumbnailMermaidBundle(),
-  ],
+    ],
+    plugins: ['typescript', 'import', 'eslint', 'unicorn', 'oxc', 'promise', 'node'],
+    rules: {
+      'capitalized-comments': 'off',
+      'func-style': 'off',
+      'id-length': 'off',
+      'import/exports-last': 'off',
+      'import/group-exports': 'off',
+      'import/no-named-export': 'off',
+      'import/no-nodejs-modules': 'off',
+      'import/prefer-default-export': 'off',
+      'init-declarations': 'off',
+      'max-params': 'off',
+      'max-statements': 'off',
+      'no-continue': 'off',
+      'no-duplicate-imports': ['warn', { allowSeparateTypeImports: true }],
+      'no-magic-numbers': 'off',
+      'no-ternary': 'off',
+      'no-underscore-dangle': 'off',
+      'one-var': 'off',
+      'prefer-destructuring': 'off',
+      'prefer-named-capture-group': 'off',
+      // oxlint moved this rule from style to pedantic; it stays on as before.
+      'prefer-promise-reject-errors': 'warn',
+      'sort-imports': 'off',
+      'typescript/consistent-type-definitions': ['warn', 'type'],
+      'unicorn/catch-error-name': 'off',
+      'unicorn/no-await-expression-member': 'off',
+      'unicorn/no-null': 'off',
+      'unicorn/numeric-separators-style': 'off',
+      'unicorn/prefer-ternary': 'off',
+    },
+  },
+  // vp pack bundles the server; see the comment above defineConfig.
+  pack: { dts: false, entry: ['src/server.ts'], exports: false, fixedExtension: false },
+  plugins: [tailwindcss(), thumbnailMermaidBundle()],
   // Favicon files, copied verbatim into dist/public alongside the built
   // assets. Kept under src/ (not the default ./public) so the Docker builder
   // stage — which only COPYs src plus the config files — still ships them.
@@ -151,7 +245,7 @@ export default defineConfig({
   },
   // Two test projects under one `vp test run`. `node` is every ordinary
   // test. `workers` runs `*.workers.test.ts` inside workerd, the local
-  // Workers runtime, through @cloudflare/vitest-pool-workers, with Miniflare
+  // Workers runtime, through @cloudflare/vitest-plugin, with Miniflare
   // providing the bindings locally; no Cloudflare account is involved. It
   // does not extend the root config, so the app's Vite plugins stay out of
   // the Worker. Bindings added here also need a type in
@@ -161,9 +255,12 @@ export default defineConfig({
   // requires; workerd also copies them into process.env, as it does in a
   // deployed Worker.
   test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     projects: [
       { extends: true, test: { exclude: ['src/**/*.workers.test.ts'], name: 'node' } },
       {
+        extends: false,
         plugins: [
           cloudflareTest(async () => ({
             miniflare: {

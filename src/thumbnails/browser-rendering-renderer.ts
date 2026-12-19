@@ -71,9 +71,9 @@ const LOSS_GRACE_MS = 1000;
 // imports that this project's NodeNext resolution cannot follow, so the
 // package's connect() returns an unresolved type. This is
 // the one place that names that browser as playwright-core's Browser, which
-// captureThumbnail takes. @cloudflare/playwright 1.3.6 forks upstream
-// Playwright 1.58.2 while playwright-core here is ^1.63, so this assertion
-// can hide API drift: capture.ts must use only APIs that 1.58 has.
+// captureThumbnail takes. @cloudflare/playwright 1.5.0 forks upstream
+// Playwright 1.65.2 while playwright-core here is ^1.66, so this assertion
+// can hide API drift: capture.ts must use only APIs that 1.65 has.
 export type RenderingBrowser = Browser & { sessionId: () => string };
 
 // The parts of @cloudflare/playwright this renderer calls. Injected, so the
@@ -259,7 +259,8 @@ export function createBrowserRenderingRenderer({
   // The open connection, opening one if there is none, with the promise it
   // came from.
   async function connected(): Promise<{ connection: Connection; pending: Promise<Connection> }> {
-    const pending = (opening ??= open());
+    opening ??= open();
+    const pending = opening;
     try {
       return { connection: await pending, pending };
     } catch (error) {

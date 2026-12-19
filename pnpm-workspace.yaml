@@ -1,5 +1,15 @@
 allowBuilds:
   esbuild: true
   workerd: true
-minimumReleaseAgeExclude:
-  - '@dbtlr/tooling@0.6.0'
+overrides:
+  # vite-plus 1.x requires vite to resolve to its own core build.
+  vite: 'npm:@voidzero-dev/vite-plus-core@8.4.4000'
+  # umzug 3.8.3 reaches semver 7.5.4 through an old @rushstack chain, which a
+  # range-parsing ReDoS advisory covers. 7.8.6 is the patched release of the
+  # same major.
+  '@rushstack/node-core-library>semver': ^7.8.6
+# Only @hono/mcp's OAuth entry (@hono/mcp/auth) uses hono-rate-limiter, and
+# Muninn does not import it. Its peer range has not caught up with hono 5.
+peerDependencyRules:
+  allowedVersions:
+    hono-rate-limiter>hono: '5'

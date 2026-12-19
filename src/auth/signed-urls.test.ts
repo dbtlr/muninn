@@ -119,18 +119,18 @@ describe('createArtifactUrlSigner', () => {
     expect(hurried).toBe(unhurried);
   });
 
-  it('keeps an embed URL working for 10 to 15 minutes, into the next hour', async () => {
-    // Whether a URL signed at `signedAt` still works 10 and 15 minutes on.
-    async function verdictsFor(signedAt: string): Promise<boolean[]> {
-      now = new Date(signedAt);
-      const signer = signerOver();
-      const query = queryOf(await signer.signedPath('abc', EMBED_URL_EXPIRY));
-      advance(10 * 60_000);
-      const afterTen = await signer.verify('abc', query);
-      advance(5 * 60_000);
-      return [afterTen, await signer.verify('abc', query)];
-    }
+  // Whether a URL signed at `signedAt` still works 10 and 15 minutes on.
+  async function verdictsFor(signedAt: string): Promise<boolean[]> {
+    now = new Date(signedAt);
+    const signer = signerOver();
+    const query = queryOf(await signer.signedPath('abc', EMBED_URL_EXPIRY));
+    advance(10 * 60_000);
+    const afterTen = await signer.verify('abc', query);
+    advance(5 * 60_000);
+    return [afterTen, await signer.verify('abc', query)];
+  }
 
+  it('keeps an embed URL working for 10 to 15 minutes, into the next hour', async () => {
     // The first and the last second of the clock hour's last five minutes.
     await expect(verdictsFor('2026-09-29T12:55:00.000Z')).resolves.toEqual([true, false]);
     await expect(verdictsFor('2026-09-29T12:59:59.000Z')).resolves.toEqual([true, false]);
