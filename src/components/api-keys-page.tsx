@@ -3,6 +3,15 @@ import type { FC } from 'hono/jsx';
 import type { ApiKeySummary } from '../auth/types.js';
 import { formatTimestamp } from '../format-date.js';
 import { Brand } from './brand.js';
+import {
+  destructiveAction,
+  errorText,
+  field,
+  focusRing,
+  inlineCode,
+  solidButton,
+  valueBox,
+} from './controls.js';
 
 type ApiKeysPageProps = {
   // A key created by the POST that redirected here. Its secret is shown
@@ -15,37 +24,44 @@ type ApiKeysPageProps = {
   mcpUrl: string;
 };
 
-const button =
-  'cursor-pointer border border-stone-900 bg-stone-900 px-3 py-2 font-semibold text-white dark:border-ink-100 dark:bg-ink-100 dark:text-ink-950';
-const muted = 'text-sm text-stone-500 dark:text-ink-400';
-const revokeButton = 'cursor-pointer text-red-700 hover:underline dark:text-red-400';
+const muted = 'text-sm text-raven-meta dark:text-raven-night-meta';
 
-const Timestamp: FC<{ iso: string }> = ({ iso }) => (
-  <time datetime={iso}>{formatTimestamp(iso)}</time>
-);
+// A table timestamp wraps only between its date and its time, so a phone
+// shows "2026-09-29" above "12:00:05 UTC" and never splits either.
+const Timestamp: FC<{ iso: string }> = ({ iso }) => {
+  const [date, time] = formatTimestamp(iso).split(/ (.*)/u);
+  return (
+    <time datetime={iso}>
+      <span class="whitespace-nowrap">{date}</span> <span class="whitespace-nowrap">{time}</span>
+    </time>
+  );
+};
 
 // The owner's API keys for /mcp: plain form POSTs, so it works without
 // script. Creating a key shows its secret once; revoking deletes it, and
 // revoking all is the recovery path after a suspected leak.
 export const ApiKeysPage: FC<ApiKeysPageProps> = ({ created, error, keys, mcpUrl }) => (
   <main>
-    <Brand element="a" />
-    <h1 class="mt-6 text-xl font-bold text-stone-900 dark:text-ink-100">API keys</h1>
+    <Brand element="a" class={focusRing} />
+    <h1 class="mt-6 text-xl font-semibold text-raven-ink dark:text-raven-title">API keys</h1>
     <p class={`mt-2 ${muted}`}>
-      Agents send a key to <code>{mcpUrl}</code> as <code>Authorization: Bearer &lt;key&gt;</code>.
+      Agents send a key to <code class={`${inlineCode} wrap-anywhere`}>{mcpUrl}</code> as{' '}
+      <code class={inlineCode}>Authorization: Bearer &lt;key&gt;</code>.
     </p>
     {created === undefined ? null : (
-      <section class="mt-6 border border-amber-600 p-4 dark:border-accent">
-        <p class="text-sm text-stone-900 dark:text-ink-100">
-          New key for <strong>{created.name}</strong>. Copy it now: it is not shown again.
+      <section class="mt-6 border border-l-[3px] border-raven-amber p-4 dark:border-raven-night-amber">
+        <p class="text-sm text-raven-ink dark:text-raven-title">
+          New key for <strong class="font-semibold wrap-anywhere">{created.name}</strong>. Copy it
+          now: it is not shown again.
         </p>
-        <code class="mt-2 block font-mono text-sm break-all text-stone-900 select-all dark:text-ink-100">
-          {created.key}
-        </code>
+        <code class={`mt-2 break-all ${valueBox}`}>{created.key}</code>
       </section>
     )}
     <form method="post" action="/keys" class="mt-6 flex flex-wrap items-end gap-3">
-      <label for="name" class="flex flex-col gap-1 text-sm text-stone-700 dark:text-ink-300">
+      <label
+        for="name"
+        class="flex flex-[1_1_200px] flex-col gap-1 text-sm text-raven-body sm:flex-none sm:basis-60 dark:text-raven-night-body"
+      >
         Name
         <input
           id="name"
@@ -53,15 +69,15 @@ export const ApiKeysPage: FC<ApiKeysPageProps> = ({ created, error, keys, mcpUrl
           type="text"
           maxlength={100}
           required
-          class="border border-stone-300 bg-white px-3 py-2 text-stone-900 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+          class={`text-base ${field}`}
         />
       </label>
-      <button type="submit" class={button}>
+      <button type="submit" class={`min-h-[42px] px-3 py-2 ${solidButton}`}>
         Create key
       </button>
     </form>
     {error === undefined ? null : (
-      <p role="alert" class="mt-2 text-sm text-red-700 dark:text-red-400">
+      <p role="alert" class={`mt-2 ${errorText}`}>
         {error}
       </p>
     )}
@@ -71,25 +87,27 @@ export const ApiKeysPage: FC<ApiKeysPageProps> = ({ created, error, keys, mcpUrl
       <table class="mt-6 w-full text-left text-sm">
         <thead class={muted}>
           <tr>
-            <th class="py-1 font-normal">Name</th>
-            <th class="py-1 font-normal">Created</th>
-            <th class="py-1 font-normal">Last used</th>
+            <th class="py-1 pr-3 font-normal">Name</th>
+            <th class="py-1 pr-3 font-normal">Created</th>
+            <th class="py-1 pr-3 font-normal">Last used</th>
             <th />
           </tr>
         </thead>
-        <tbody>
+        <tbody class="text-raven-body tabular-nums dark:text-raven-night-body">
           {keys.map((key) => (
-            <tr key={key.id} class="border-t border-stone-200 dark:border-ink-800">
-              <td class="py-2 break-all text-stone-900 dark:text-ink-100">{key.name}</td>
-              <td class="py-2 whitespace-nowrap">
+            <tr key={key.id} class="border-t border-raven-rule dark:border-raven-night-rule">
+              <td class="py-2 pr-3 wrap-anywhere text-raven-ink dark:text-raven-title">
+                {key.name}
+              </td>
+              <td class="py-2 pr-3">
                 <Timestamp iso={key.createdAt} />
               </td>
-              <td class="py-2 whitespace-nowrap">
+              <td class="py-2 pr-3">
                 {key.lastUsedAt === null ? 'Never' : <Timestamp iso={key.lastUsedAt} />}
               </td>
-              <td class="py-2 text-right">
+              <td class="text-right">
                 <form method="post" action={`/keys/${encodeURIComponent(key.id)}/revoke`}>
-                  <button type="submit" class={revokeButton}>
+                  <button type="submit" class={destructiveAction}>
                     Revoke
                   </button>
                 </form>
@@ -101,7 +119,7 @@ export const ApiKeysPage: FC<ApiKeysPageProps> = ({ created, error, keys, mcpUrl
     )}
     {keys.length === 0 ? null : (
       <form method="post" action="/keys/revoke-all" class="mt-4 text-right text-sm">
-        <button type="submit" class={revokeButton}>
+        <button type="submit" class={destructiveAction}>
           Revoke all keys
         </button>
       </form>

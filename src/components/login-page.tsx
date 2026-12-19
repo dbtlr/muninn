@@ -1,6 +1,7 @@
 import type { FC } from 'hono/jsx';
 
 import { Brand } from './brand.js';
+import { errorText, field, fieldLabel, solidButton } from './controls.js';
 
 type LoginPageProps = {
   // Shown above the form after a refused attempt.
@@ -13,10 +14,10 @@ type LoginPageProps = {
 // There is no username field because there is only one owner.
 export const LoginPage: FC<LoginPageProps> = ({ error, next }) => (
   <main class="mx-auto max-w-sm pt-16">
-    <Brand element="h1" />
-    <form method="post" action="/login" class="mt-6 flex flex-col gap-3">
+    <Brand element="h1" class="mx-auto" />
+    <form method="post" action="/login" class="mt-6">
       <input type="hidden" name="next" value={next} />
-      <label for="password" class="text-sm text-stone-700 dark:text-ink-300">
+      <label for="password" class={fieldLabel}>
         Password
       </label>
       <input
@@ -26,17 +27,14 @@ export const LoginPage: FC<LoginPageProps> = ({ error, next }) => (
         autocomplete="current-password"
         required
         autofocus
-        class="border border-stone-300 bg-white px-3 py-2 text-stone-900 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+        class={`mt-1 ${field}`}
       />
       {error === undefined ? null : (
-        <p role="alert" class="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" class={`mt-2 ${errorText}`}>
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        class="mt-2 cursor-pointer border border-stone-900 bg-stone-900 px-3 py-2 font-semibold text-white dark:border-ink-100 dark:bg-ink-100 dark:text-ink-950"
-      >
+      <button type="submit" class={`mt-4 w-full px-3 py-2.5 ${solidButton}`}>
         Log in
       </button>
     </form>

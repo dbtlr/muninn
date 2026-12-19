@@ -2,7 +2,8 @@ import type { FC } from 'hono/jsx';
 
 import type { CountedProject, IndexView } from '../index-view.js';
 import { Brand } from './brand.js';
-import { focusRing, projectHref } from './gallery.js';
+import { focusRing } from './controls.js';
+import { projectHref } from './gallery.js';
 
 type IndexHeaderProps = {
   // Where the kind links point: `/` on the home page, `/p/:project` on a

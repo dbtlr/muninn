@@ -14,6 +14,11 @@ Treat `src/auth/` and `src/secrets/` as security code. Check both runtimes again
 Before changing transfers, read the [one-time secret policy](SECURITY.md#one-time-secrets)
 and [transfer guide](docs/secrets.md).
 
+## Follow the design contract
+
+Read [DESIGN.md](DESIGN.md) before you design, build, or review a page. Use its tokens,
+components, and checks. Change the contract in the same change as the pages it governs.
+
 ## Write documentation
 
 Use ASD-STE100 as a guide. Aim for 20 words per instruction and 25 per descriptive sentence.
