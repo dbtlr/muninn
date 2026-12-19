@@ -1,14 +1,30 @@
 {
-  "extends": "@dbtlr/tooling/tsconfig/node.json",
+  "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
+    "target": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "moduleDetection": "force",
+    "types": ["node"],
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
-    // The base config's "lib" is Node-only ("ESNext") — everything under
-    // src/ is server code except src/client/*, which runs in the browser
-    // (styles.css, and now mermaid.ts) and needs `window`/`matchMedia`.
-    // Adding "DOM" here is simpler than a second tsconfig scoped to
-    // src/client, and safe: no server file references browser-only globals.
-    "lib": ["ESNext", "DOM"]
+    // Everything under src/ is server code except src/client/*, which runs
+    // in the browser (styles.css, mermaid.ts) and needs `window` and
+    // `matchMedia`. Adding "DOM" here is simpler than a second tsconfig
+    // scoped to src/client, and safe: no server file references
+    // browser-only globals.
+    "lib": ["ESNext", "DOM"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true
   },
   "include": ["scripts", "src", "tests", "vite.config.ts"]
 }

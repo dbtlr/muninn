@@ -134,6 +134,11 @@ function storedBytes(value: string, what: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+// The store's admission rule for a secret created at `at`.
+function admissionAt(at: Date): SecretAdmission {
+  return { limit: SECRET_LIMIT, now: at.toISOString() };
+}
+
 // Each secret has a fresh random key that only the caller receives.
 // An unavailable secret and a wrong key both resolve to null.
 export function createSecretService({
@@ -141,10 +146,6 @@ export function createSecretService({
   randomBytes = cryptoRandomBytes,
   store,
 }: SecretServiceOptions): SecretService {
-  function admissionAt(at: Date): SecretAdmission {
-    return { limit: SECRET_LIMIT, now: at.toISOString() };
-  }
-
   // Encrypts a new secret and stores it with `insert`, which resolves whether
   // the store took it. Resolves null when it did not.
   async function storeSecret(

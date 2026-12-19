@@ -1150,25 +1150,25 @@ function socket(remoteAddress: string) {
   return { incoming: { socket: { remoteAddress } } };
 }
 
+// Fills one client's login limit with wrong passwords.
+async function exhaust(app: ReturnType<typeof createApp>, headers: Record<string, string>) {
+  await Promise.all(
+    Array.from({ length: LOGIN_ATTEMPT_LIMIT }, async () =>
+      app.request('/login', loginRequest('wrong', { headers: { Origin: ORIGIN, ...headers } })),
+    ),
+  );
+}
+
+async function appWithHeader(clientAddressHeader?: string) {
+  const auth = createOwnerAuth({
+    ...(clientAddressHeader === undefined ? {} : { clientAddressHeader }),
+    password: PASSWORD,
+    store: await SqliteOwnerAuthStore.open(join(dataDir, 'artifacts.db')),
+  });
+  return createApp({ artifacts: service, auth, mcp: service });
+}
+
 describe('login limits per client address', () => {
-  // Fills one client's login limit with wrong passwords.
-  async function exhaust(app: ReturnType<typeof createApp>, headers: Record<string, string>) {
-    await Promise.all(
-      Array.from({ length: LOGIN_ATTEMPT_LIMIT }, async () =>
-        app.request('/login', loginRequest('wrong', { headers: { Origin: ORIGIN, ...headers } })),
-      ),
-    );
-  }
-
-  async function appWithHeader(clientAddressHeader?: string) {
-    const auth = createOwnerAuth({
-      ...(clientAddressHeader === undefined ? {} : { clientAddressHeader }),
-      password: PASSWORD,
-      store: await SqliteOwnerAuthStore.open(join(dataDir, 'artifacts.db')),
-    });
-    return createApp({ artifacts: service, auth, mcp: service });
-  }
-
   it('reads the client address from the configured header', async () => {
     const app = await appWithHeader('CF-Connecting-IP');
     await exhaust(app, { 'CF-Connecting-IP': '203.0.113.7' });

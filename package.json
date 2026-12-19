@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "prepare": "vp config --no-agent",
-    "dev": "cross-env NODE_ENV=development concurrently -n server,assets -c blue,magenta \"tsx watch --env-file-if-exists=.env.development src/server.ts\" \"vite build --watch\"",
-    "build": "vp pack && vite build",
+    "dev": "cross-env NODE_ENV=development concurrently -n server,assets -c blue,magenta \"tsx watch --env-file-if-exists=.env.development src/server.ts\" \"vp build --watch\"",
+    "build": "vp pack && vp build",
     "docker:check": "tsx --env-file-if-exists=.env scripts/docker.ts check",
     "docker:build": "tsx --env-file-if-exists=.env scripts/docker.ts build",
     "docker:start": "tsx --env-file-if-exists=.env scripts/docker.ts start",
@@ -16,9 +16,9 @@
     "lint": "vp lint",
     "fmt": "vp fmt --check",
     "test": "vp test run",
-    "worker:dev": "vite build && wrangler dev",
-    "worker:deploy": "vite build && wrangler d1 migrations apply MUNINN_DB --remote && wrangler deploy",
-    "worker:check": "vite build && tsx scripts/check-worker-bundle.ts"
+    "worker:dev": "vp build && wrangler dev",
+    "worker:deploy": "vp build && wrangler d1 migrations apply MUNINN_DB --remote && wrangler deploy",
+    "worker:check": "vp build && tsx scripts/check-worker-bundle.ts"
   },
   "dependencies": {
     "@hono/mcp": "^0.3.6",
@@ -33,8 +33,7 @@
   },
   "devDependencies": {
     "@cloudflare/playwright": "1.5.0",
-    "@cloudflare/vitest-pool-workers": "^0.22.0",
-    "@dbtlr/tooling": "^0.6.0",
+    "@cloudflare/vitest-plugin": "^1.13.0",
     "@shikijs/langs": "^4.6.1",
     "@shikijs/themes": "^4.6.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -47,8 +46,8 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "vite-plus": "^0.2.9",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
+    "vite-plus": "^1.11.0",
     "wrangler": "^4.176.0"
   },
   "engines": {

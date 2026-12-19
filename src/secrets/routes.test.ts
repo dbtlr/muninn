@@ -218,6 +218,27 @@ describe.each(modes)('secret routes $name', ({ authOn }) => {
     });
   }
 
+  // The page as a browser loads it, with `cookie` (a create's handle
+  // cookie) beside the session, if any.
+  async function newSecretPage(cookie?: string) {
+    const cookies = [session.Cookie, cookie].filter((value) => value !== undefined).join('; ');
+    return app.request('/secrets/new', cookies === '' ? {} : { headers: { Cookie: cookies } });
+  }
+
+  async function handleShownAfter(created: Response): Promise<string> {
+    const page = await (await newSecretPage(cookiePair(created))).text();
+    const handle = HANDLE.exec(page)?.[0];
+    if (handle === undefined) {
+      throw new Error('no handle shown');
+    }
+    return handle;
+  }
+
+  // The app with secret creation replaced by `create`.
+  function appCreatingWith(create: SecretService['create']): TestApp {
+    return appWith({ ...secrets, create });
+  }
+
   beforeEach(async () => {
     auth = authOn
       ? createOwnerAuth({
@@ -554,22 +575,6 @@ describe.each(modes)('secret routes $name', ({ authOn }) => {
       return target.request('/secrets/new', formRequest(fields, session));
     }
 
-    // The page as a browser loads it, with `cookie` (a create's handle
-    // cookie) beside the session, if any.
-    async function newSecretPage(cookie?: string) {
-      const cookies = [session.Cookie, cookie].filter((value) => value !== undefined).join('; ');
-      return app.request('/secrets/new', cookies === '' ? {} : { headers: { Cookie: cookies } });
-    }
-
-    async function handleShownAfter(created: Response): Promise<string> {
-      const page = await (await newSecretPage(cookiePair(created))).text();
-      const handle = HANDLE.exec(page)?.[0];
-      if (handle === undefined) {
-        throw new Error('no handle shown');
-      }
-      return handle;
-    }
-
     it('offers a form for a label, the secret, and an expiry of 1 h, 24 h, or 7 d', async () => {
       const res = await newSecretPage();
 
@@ -728,15 +733,14 @@ describe.each(modes)('secret routes $name', ({ authOn }) => {
     });
 
     it('keeps every response out of caches and lets each page submit only its own form', async () => {
-      const broken = (create: SecretService['create']) => appWith({ ...secrets, create });
       const created = await submit();
       const responses = {
         created,
-        failed: await submit(FIELDS, broken(failStore)),
+        failed: await submit(FIELDS, appCreatingWith(failStore)),
         form: await newSecretPage(),
         full: await submit(
           FIELDS,
-          broken(async () => {
+          appCreatingWith(async () => {
             throw new SecretLimitError(SECRET_LIMIT);
           }),
         ),

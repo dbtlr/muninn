@@ -1,5 +1,5 @@
 allowBuilds:
   esbuild: true
   workerd: true
-minimumReleaseAgeExclude:
-  - '@dbtlr/tooling@0.6.0'
+overrides:
+  vite: 'npm:@voidzero-dev/vite-plus-core@8.4.4000'

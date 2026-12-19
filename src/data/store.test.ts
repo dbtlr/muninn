@@ -134,16 +134,16 @@ describe('createArtifact', () => {
   it.each(['title', 'project', 'description'] as const)(
     'rejects a blank %s and leaves no orphan file behind',
     async (field) => {
-      await expect(
-        store.createArtifact({
-          content: 'x',
-          description: 'd',
-          project: 'p',
-          title: 't',
-          type: 'txt',
-          [field]: '   ',
-        }),
-      ).rejects.toThrow(`Invalid artifact ${field}`);
+      const valid = {
+        content: 'x',
+        description: 'd',
+        project: 'p',
+        title: 't',
+        type: 'txt',
+      } as const;
+      await expect(store.createArtifact({ ...valid, [field]: '   ' })).rejects.toThrow(
+        `Invalid artifact ${field}`,
+      );
 
       await expect(store.listArtifacts()).resolves.toEqual([]);
       expect(readdirSync(join(dir, 'artifacts'))).toEqual([]);

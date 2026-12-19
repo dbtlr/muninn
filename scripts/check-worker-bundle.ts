@@ -99,7 +99,7 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WRANGLER = join(REPO_ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 
 // Builds the Worker as `wrangler deploy` would, without uploading it, and
-// reads its metafile. The assets directory must exist, so run `vite build`
+// reads its metafile. The assets directory must exist, so run `vp build`
 // first; `pnpm worker:check` does.
 async function buildMetafile(): Promise<Metafile> {
   const outdir = await mkdtemp(join(tmpdir(), 'muninn-worker-bundle-'));

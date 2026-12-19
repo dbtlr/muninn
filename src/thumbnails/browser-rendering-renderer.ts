@@ -259,7 +259,8 @@ export function createBrowserRenderingRenderer({
   // The open connection, opening one if there is none, with the promise it
   // came from.
   async function connected(): Promise<{ connection: Connection; pending: Promise<Connection> }> {
-    const pending = (opening ??= open());
+    opening ??= open();
+    const pending = opening;
     try {
       return { connection: await pending, pending };
     } catch (error) {
