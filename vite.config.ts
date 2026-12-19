@@ -222,6 +222,8 @@ export default defineConfig({
       'one-var': 'off',
       'prefer-destructuring': 'off',
       'prefer-named-capture-group': 'off',
+      // oxlint moved this rule from style to pedantic; it stays on as before.
+      'prefer-promise-reject-errors': 'warn',
       'sort-imports': 'off',
       'typescript/consistent-type-definitions': ['warn', 'type'],
       'unicorn/catch-error-name': 'off',
