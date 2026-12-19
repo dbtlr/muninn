@@ -162,6 +162,49 @@ function extractHeadings(tokens: Token[]): HeadingInfo[] {
   return headings;
 }
 
+// --- Document-relative URLs ---
+//
+// The same rendering shows at /a/:id and in the viewer at /view/:id, where a
+// browser would resolve `![x](<id>)` to /view/<id>. So a document-relative
+// URL is written out as the root-relative path a browser at /a/:id resolves
+// it to: `<id>` becomes `/a/<id>`, which also lets the embed extractor sign
+// it. A `<base>` element is not used: it would move the page's own fragment
+// links, such as the table of contents. URLs that do not depend on the page's
+// directory stay as written: a scheme (`https:`, `mailto:`), `//host`, a
+// root-relative path, and the same-document forms (empty, `?query`,
+// `#fragment`).
+const ARTIFACT_DIRECTORY = new URL('http://muninn.invalid/a/');
+const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/u;
+
+function resolveAgainstArtifactDirectory(url: string): string {
+  if (url === '' || /^[#/?]/u.test(url) || SCHEME.test(url)) {
+    return url;
+  }
+  const resolved = new URL(url, ARTIFACT_DIRECTORY);
+  // `..//host` resolves to the path `//host` on this origin. Written out
+  // bare, `//host` names another host, so a `/.` segment keeps it on this
+  // origin; the browser removes that segment when it resolves the path.
+  const path = resolved.pathname.startsWith('//') ? `/.${resolved.pathname}` : resolved.pathname;
+  return `${path}${resolved.search}${resolved.hash}`;
+}
+
+// The URL attribute of each inline token type that carries one.
+const URL_ATTRIBUTE: Partial<Record<string, string>> = { image: 'src', link_open: 'href' };
+
+// Rewrites each image `src` and link `href` in the parsed token stream in
+// place, so the renderer emits the resolved form.
+function resolveRelativeUrls(tokens: Token[]): void {
+  for (const token of tokens) {
+    for (const child of token.children ?? []) {
+      const name = URL_ATTRIBUTE[child.type];
+      const url = name === undefined ? null : child.attrGet(name);
+      if (name !== undefined && url !== null) {
+        child.attrSet(name, resolveAgainstArtifactDirectory(String(url)));
+      }
+    }
+  }
+}
+
 type TocNode = { children: TocNode[]; heading: HeadingInfo };
 
 // Standard "stack of open ancestors" tree build: a heading nests under the
@@ -268,13 +311,14 @@ export type RenderedMarkdown = {
 // Renders via `md.parse()` + `md.renderer.render()` (what `md.render()` does
 // internally) rather than plain `md.render()`, so the parsed token stream is
 // available in between for `extractHeadings` to walk — it mutates heading
-// tokens in place (assigning `id` attrs) before the renderer turns them into
-// HTML, and the same token stream is what produces the TOC and both flags.
+// tokens in place (assigning `id` attrs), as `resolveRelativeUrls` does link
+// and image URLs, before the renderer turns them into HTML, and the same token stream is what produces the TOC and both flags.
 export function renderMarkdownToHtml(markdown: string): RenderedMarkdown {
   const env = {};
   const tokens = markdownIt.parse(markdown, env);
   const hasHighlightableCode = tokens.some(isHighlightableFence);
   const hasMermaid = tokens.some(isMermaidFence);
+  resolveRelativeUrls(tokens);
   const headings = extractHeadings(tokens);
   const html = markdownIt.renderer.render(tokens, markdownIt.options, env);
   return { hasHighlightableCode, hasMermaid, html, toc: renderToc(headings) };
@@ -287,4 +331,4 @@ export type MarkdownRenderer = { render: (markdown: string) => RenderedMarkdown;
 // the language table in code-languages.ts or a markdown-it upgrade: stored
 // renderings from another version are rendered again when next viewed. A
 // test in markdown.test.ts pins the version to a fingerprint of those.
-export const markdownRenderer: MarkdownRenderer = { render: renderMarkdownToHtml, version: 3 };
+export const markdownRenderer: MarkdownRenderer = { render: renderMarkdownToHtml, version: 4 };

@@ -236,9 +236,69 @@ describe('heading anchors and table of contents', () => {
   });
 });
 
+// The rendering shows at /a/:id and in the viewer at /view/:id alike, so a
+// document-relative URL is written out the way /a/:id resolves it.
+describe('document-relative URLs', () => {
+  it('resolves a relative image source against /a/', () => {
+    const { html } = renderMarkdownToHtml('![dot](xdcXRraEER)\n');
+
+    expect(html).toContain('<img src="/a/xdcXRraEER" alt="dot">');
+  });
+
+  it('resolves a relative link against /a/, keeping its query and fragment', () => {
+    const { html } = renderMarkdownToHtml('[guide](./xdcXRraEER?page=2#intro)\n');
+
+    expect(html).toContain('<a href="/a/xdcXRraEER?page=2#intro">guide</a>');
+  });
+
+  it('resolves a reference-style link the same way', () => {
+    const { html } = renderMarkdownToHtml('[guide][g]\n\n[g]: xdcXRraEER\n');
+
+    expect(html).toContain('<a href="/a/xdcXRraEER">guide</a>');
+  });
+
+  it('resolves dot segments the way a browser at /a/:id does', () => {
+    const { html } = renderMarkdownToHtml('[up](../favicon.ico) [down](sub/file.png)\n');
+
+    expect(html).toContain('<a href="/favicon.ico">up</a>');
+    expect(html).toContain('<a href="/a/sub/file.png">down</a>');
+  });
+
+  // `..//host` climbs to the root, so it resolves to the path `//host` on
+  // this origin. Written out bare, `//host` would name another host.
+  it('keeps a path that resolves to `//` on this origin instead of making it protocol-relative', () => {
+    const { html } = renderMarkdownToHtml(
+      '[x](..//evil.example/x) ![y](%2e%2e//evil.example/y.png)\n',
+    );
+
+    expect(html).toContain('<a href="/.//evil.example/x">x</a>');
+    expect(html).toContain('<img src="/.//evil.example/y.png" alt="y">');
+  });
+
+  it.each([
+    ['an absolute URL', 'https://example.com/x.png'],
+    ['a protocol-relative URL', '//example.com/x.png'],
+    ['a root-relative path', '/a/xdcXRraEER'],
+    ['a mailto: URL', 'mailto:hi@example.com'],
+    ['a fragment', '#heading-intro'],
+    ['a query', '?page=2'],
+  ])('leaves %s unchanged', (_kind, url) => {
+    const { html } = renderMarkdownToHtml(`[x](${url}) ![y](${url})\n`);
+
+    expect(html).toContain(`<a href="${url}">x</a>`);
+    expect(html).toContain(`<img src="${url}" alt="y">`);
+  });
+
+  it('leaves an empty link target unchanged', () => {
+    const { html } = renderMarkdownToHtml('[x]()\n');
+
+    expect(html).toContain('<a href="">x</a>');
+  });
+});
+
 describe('markdownRenderer.version', () => {
   // A document touching every part of the output: markup, heading ids, the
-  // TOC, both flags, and the escaping of unsafe input.
+  // TOC, both flags, the escaping of unsafe input, and relative URLs.
   const SAMPLE = [
     '# Title',
     '',
@@ -247,6 +307,8 @@ describe('markdownRenderer.version', () => {
     '## Section',
     '',
     'Text with `code`, <b>html</b>, [a link](https://example.com), and [bad](javascript:alert(1)).',
+    '',
+    '![a relative image](other) and [a relative link](./other#part).',
     '',
     '| a | b |',
     '| - | - |',
@@ -286,8 +348,8 @@ describe('markdownRenderer.version', () => {
       .digest('hex');
 
     expect({ fingerprint, version: markdownRenderer.version }).toEqual({
-      fingerprint: '8bc2f935510ccab67bc0a9210f114777524abe65d4a33abc29738a7287838494',
-      version: 3,
+      fingerprint: 'a0f603997081dfcee243d0843da3b2cf40d9828713dbaca3da502dea684093ac',
+      version: 4,
     });
   });
 });

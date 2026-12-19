@@ -799,6 +799,28 @@ describe('with an owner password', () => {
     expect((await testApp.request(embed!)).status).toBe(200);
   });
 
+  // `![chart](<id>)` names its image relative to the document, as at /a/:id.
+  it('signs a document-relative Markdown embed in the viewer and at a signed link', async () => {
+    const image = await createImage();
+    const notes = await createMarkdown(`![chart](${image.id})`);
+    const cookie = await logIn();
+    const signedLink = await auth.artifactUrls.signedPath(notes.id);
+
+    const pages = await Promise.all([
+      testApp.request(`/view/${notes.id}`, { headers: { Cookie: cookie } }),
+      testApp.request(signedLink),
+    ]);
+    const embeds = await Promise.all(
+      pages.map(async (page) => sources(await page.text()).find((url) => url.includes(image.id))),
+    );
+    const loaded = await Promise.all(embeds.map(async (embed) => testApp.request(embed!)));
+
+    for (const embed of embeds) {
+      expect(embed).toMatch(new RegExp(`^/a/${image.id}${SIGNED_EMBED}$`, 'u'));
+    }
+    expect(loaded.map((res) => res.status)).toEqual([200, 200]);
+  });
+
   it('sends a viewer request without a session to the login form', async () => {
     const image = await createImage();
 

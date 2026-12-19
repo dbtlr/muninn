@@ -26,6 +26,11 @@ vi.mock(import('./thumbnails/browser-rendering-renderer.js'), async (importOrigi
   createBrowserRenderingRenderer: vi.fn(),
 }));
 
+// The renderer above is a fake, so the queue handler's lazy import of
+// @cloudflare/playwright is never used. Loading the real module in workerd
+// takes seconds on CI and pushed the first queue test past its timeout.
+vi.mock(import('@cloudflare/playwright'), () => ({ acquire: vi.fn(), connect: vi.fn() }));
+
 function mockRenderer() {
   const renderer = { close: vi.fn(async () => {}), render: vi.fn<ThumbnailRenderer['render']>() };
   vi.mocked(createBrowserRenderingRenderer).mockReturnValueOnce(renderer);
