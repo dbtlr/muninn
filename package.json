@@ -21,7 +21,7 @@
     "worker:check": "vp build && tsx scripts/check-worker-bundle.ts"
   },
   "dependencies": {
-    "@hono/mcp": "^0.3.6",
+    "@hono/mcp": "^0.4.0",
     "@hono/node-server": "^2.1.13",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "hono": "^5.0.3",
