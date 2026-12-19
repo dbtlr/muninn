@@ -28,6 +28,14 @@ export function ownerToAgentContract({ baseUrl, logIn, request }: OwnerApp): voi
     expect((await request(path, form(fields))).status).toBe(401);
 
     const session = await logIn();
+    const owner = { Cookie: session };
+    const initial = await request(path, { headers: owner });
+    expect(initial.status).toBe(200);
+    expect(initial.headers.get('referrer-policy')).toBe('same-origin');
+    const retry = await request(path, form({ ...fields, label: '' }, session));
+    expect(retry.status).toBe(400);
+    expect(retry.headers.get('referrer-policy')).toBe('same-origin');
+
     // Both forms carry the one-time result to the next page in a short-lived cookie.
     async function submit(page: string, values: Record<string, string>) {
       const created = await request(page, form(values, session));
@@ -40,10 +48,12 @@ export function ownerToAgentContract({ baseUrl, logIn, request }: OwnerApp): voi
       const shown = await request(page, { headers: { Cookie: `${session}; ${cookie}` } });
       expect(shown.status).toBe(200);
       expect(shown.headers.get('set-cookie')?.includes('Max-Age=0')).toBe(true);
-      return shown.text();
+      return shown;
     }
 
-    const body = await submit(path, fields);
+    const sealed = await submit(path, fields);
+    expect(sealed.headers.get('referrer-policy')).toBe('no-referrer');
+    const body = await sealed.text();
     expect(body.includes(secret)).toBe(false);
     const match = /sec_([\w-]{22})\.([\w-]{43})/u.exec(body);
     if (!match) {
@@ -57,7 +67,6 @@ export function ownerToAgentContract({ baseUrl, logIn, request }: OwnerApp): voi
       expect(text.includes(key!)).toBe(false);
     }
 
-    const owner = { Cookie: session };
     const refreshed = await request(path, { headers: owner });
     expect(refreshed.status).toBe(200);
     expectPrivate(await refreshed.text());
@@ -74,7 +83,7 @@ export function ownerToAgentContract({ baseUrl, logIn, request }: OwnerApp): voi
     await expectKeyRequired(status);
     await expectKeyRequired(status, owner);
 
-    const keys = await submit('/keys', { name: 'Transfer agent' });
+    const keys = await (await submit('/keys', { name: 'Transfer agent' })).text();
     const apiKey = /art_[\w-]{43}/u.exec(keys)?.[0];
     if (!apiKey) {
       throw new Error('Expected an API key');
