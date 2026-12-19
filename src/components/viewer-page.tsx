@@ -5,7 +5,8 @@ import type { Artifact } from '../artifacts/types.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
 import { Brand } from './brand.js';
-import { focusRing, projectHref } from './gallery.js';
+import { focusRing } from './controls.js';
+import { projectHref } from './gallery.js';
 import type { ReadingContent } from './reading-document.js';
 import { ReadingDocument } from './reading-document.js';
 
@@ -53,7 +54,7 @@ const Icon: FC<{ hidden?: boolean; name: IconName }> = ({ hidden = false, name }
 // after dark, whatever the artifact's own background.
 const stage =
   'relative flex min-h-0 flex-1 overflow-auto bg-raven-frame p-4 sm:p-6 dark:bg-raven-night-stage';
-const sheetRule = 'ring-1 ring-raven-rule dark:ring-white/10';
+const sheetRule = 'ring-1 ring-raven-rule dark:ring-raven-night-rule';
 
 const ImageStage: FC<{ alt: string; src: string }> = ({ alt, src }) => (
   <main data-viewer-stage class={stage}>

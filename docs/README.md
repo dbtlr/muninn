@@ -28,4 +28,5 @@ New to Muninn? [Start the server and publish your first note](../README.md#start
 - [Run the development server and tests](development.md)
 - [Read Muninn's product principles](principles.md)
 - [Explore the architecture and code](architecture.md)
+- [Follow the design contract for pages](../DESIGN.md)
 - [Add a database migration](../migrations/README.md)

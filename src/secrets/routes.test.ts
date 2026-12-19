@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { createApp } from '../app.js';
 import { createOwnerAuth } from '../auth/owner-auth.js';
+import { ravenInkIssues } from '../components/raven-ink.test-support.js';
 import { SqliteOwnerAuthStore } from '../data/sqlite-owner-auth-store.js';
 import { SqliteSecretStore } from '../data/sqlite-secret-store.js';
 import type { ArtifactService } from '../data/store.js';
@@ -384,6 +385,16 @@ describe.each(modes)('secret routes $name', ({ authOn }) => {
       }
     });
 
+    it('serves a pending secret and an unavailable one in Raven ink', async () => {
+      const { id } = await uploadSecret(app);
+
+      const pending = await (await app.request(`/s/${id}`)).text();
+      const unavailable = await (await app.request('/s/AAAAAAAAAAAAAAAAAAAAAA')).text();
+
+      expect(ravenInkIssues(pending)).toEqual([]);
+      expect(ravenInkIssues(unavailable)).toEqual([]);
+    });
+
     it('serves its pages so no cache keeps them, no link leaks them, and no frame holds them', async () => {
       const { id } = await uploadSecret(app);
       const unavailable = await app.request('/s/AAAAAAAAAAAAAAAAAAAAAA');
@@ -595,6 +606,15 @@ describe.each(modes)('secret routes $name', ({ authOn }) => {
       expect(radios.map((radio) => /\bchecked\b/u.test(radio))).toEqual([false, true, false]);
       expect(body).toContain('Seal secret');
       expect(HANDLE.test(body)).toBe(false);
+    });
+
+    it('serves the form and the sealed handle in Raven ink', async () => {
+      const form = await (await newSecretPage()).text();
+      const created = await submit();
+      const shown = await (await newSecretPage(cookiePair(created))).text();
+
+      expect(ravenInkIssues(form)).toEqual([]);
+      expect(ravenInkIssues(shown)).toEqual([]);
     });
 
     it('seals the secret and shows its handle once, in a page no cache keeps', async () => {

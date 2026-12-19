@@ -24,6 +24,7 @@ import { z } from 'zod';
 
 import { createApp } from './app.js';
 import { createArtifactService } from './artifacts/service.js';
+import { ravenInkIssues } from './components/raven-ink.test-support.js';
 import { FilesystemArtifactContentStore } from './data/filesystem-artifact-content-store.js';
 import { FilesystemThumbnailStore } from './data/filesystem-thumbnail-store.js';
 import { SqliteArtifactMetadataStore } from './data/sqlite-artifact-metadata-store.js';
@@ -1013,6 +1014,23 @@ describe('the viewer', () => {
     expect(body).toMatch(/<pre class="reading-text[^"]*">a &lt;tag&gt; in notes<\/pre>/u);
     expect(body).not.toContain('<iframe');
     expect(body).not.toContain('/assets/highlight.js');
+  });
+
+  it('shows the not-found page in Raven ink, with the mark as plain text', async () => {
+    const bodies = await Promise.all(
+      ['/a/does-not-exist', '/view/does-not-exist'].map(async (path) =>
+        (await testApp.request(path)).text(),
+      ),
+    );
+
+    for (const body of bodies) {
+      expect(ravenInkIssues(body)).toEqual([]);
+      // A reader of /a/:id may have no session, so the mark links nowhere.
+      expect(body).toMatch(
+        /<p[^>]*>(?:(?!<\/p>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/p>)[\s\S])*>Muninn<\/span>/u,
+      );
+      expect(body).not.toContain('<a href="/"');
+    }
   });
 
   it('returns the styled 404 for an unknown id', async () => {

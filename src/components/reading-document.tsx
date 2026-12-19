@@ -5,7 +5,8 @@ import type { Artifact } from '../artifacts/types.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
 import type { RenderedMarkdown } from '../markdown.js';
-import { focusRing, projectHref } from './gallery.js';
+import { focusRing } from './controls.js';
+import { projectHref } from './gallery.js';
 
 // Fixed filenames the vite config gives the client entries (see
 // vite.config.ts's `entryFileNames`): static paths, like Layout's own

@@ -9,6 +9,7 @@ import { serve } from '@hono/node-server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { createApp } from '../app.js';
+import { ravenInkIssues } from '../components/raven-ink.test-support.js';
 import { SqliteOwnerAuthStore } from '../data/sqlite-owner-auth-store.js';
 import type { ArtifactService } from '../data/store.js';
 import { createByteNativeArtifactService } from '../data/store.js';
@@ -586,6 +587,18 @@ describe('with an owner password', () => {
       /<a href="\/"[^>]*>(?:(?!<\/a>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/a>)[\s\S])*>Muninn<\/span>/u,
     );
     expect(body).not.toContain('a<span');
+  });
+
+  it('serves the login form, a refused login, and the key page in Raven ink', async () => {
+    const form = await (await testApp.request('/login')).text();
+    const refused = await (await testApp.request('/login', loginRequest('wrong'))).text();
+    const cookie = await logIn();
+    const created = await (await submitKeyForm(cookie, 'laptop agent')).text();
+    const listed = await keysPage(cookie);
+
+    for (const page of [form, refused, created, listed]) {
+      expect(ravenInkIssues(page)).toEqual([]);
+    }
   });
 
   it('logs in with the password and sets an HttpOnly, SameSite=Lax session cookie', async () => {

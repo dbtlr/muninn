@@ -4,14 +4,11 @@ import type { Artifact } from '../data/store.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
 import { THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH } from '../thumbnails/placeholder.js';
+import { focusRing } from './controls.js';
 
 export function projectHref(project: string): string {
   return `/p/${encodeURIComponent(project)}`;
 }
-
-// The gallery's keyboard focus: a violet outline, lilac after dark.
-export const focusRing =
-  'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-raven-link dark:focus-visible:outline-raven-violet';
 
 // Every card opens the in-app viewer. The draft's own link, /a/:id, stays
 // the address that identifies it; the viewer offers it as Open original.
