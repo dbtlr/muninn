@@ -60,6 +60,9 @@ In Markdown, embed an image and link to a PDF like this.
 [Download the trail map](https://muninn.example.com/a/Hij456KLmn)
 ```
 
+In Markdown, a relative reference to a file's ID also works, such as `![Footpath](Abc123DEfg)`.
+Muninn resolves it against `/a/`, so it loads in the gallery viewer and at the document's own link.
+
 In HTML, use a direct image source. The [HTML sandbox](rendering.md#html) blocks embedded PDFs.
 
 ```html

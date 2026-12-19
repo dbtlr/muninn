@@ -979,6 +979,25 @@ describe('the viewer', () => {
     expect(body).toContain('<script src="/assets/viewer.js" type="module">');
   });
 
+  // The viewer page sits at /view/:id, so a URL relative to the document must
+  // be written out the way /a/:id resolves it.
+  it('points a Markdown artifact’s relative image and link at /a/, as its own link does', async () => {
+    const artifact = await createMarkdown(
+      '![chart](xdcXRraEER) and [the guide](qz6JcTA3sv#part)\n',
+    );
+
+    const pages = await Promise.all(
+      [`/view/${artifact.id}`, `/a/${artifact.id}`].map(async (path) =>
+        (await testApp.request(path)).text(),
+      ),
+    );
+
+    for (const body of pages) {
+      expect(body).toContain('<img src="/a/xdcXRraEER" alt="chart">');
+      expect(body).toContain('<a href="/a/qz6JcTA3sv#part">the guide</a>');
+    }
+  });
+
   it('reads a text artifact on the page, escaped, below the bar', async () => {
     const artifact = await service.createArtifact({
       content: new TextEncoder().encode('a <tag> in notes'),
