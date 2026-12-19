@@ -1,5 +1,7 @@
-// Tailwind's default color scales, the retired ink-* tokens, and a hex color
-// written into a class name: none belongs on a page (DESIGN.md, principle 2).
+// The Tailwind default color scales the old pages used (stone, amber, red)
+// and their grey neighbours, the retired ink-* tokens, and a hex color written
+// into a class name: none belongs on a page (DESIGN.md, principle 2). It is a
+// guard against the old palette coming back, not a list of every scale.
 const OFF_PALETTE_CLASS =
   /\b(?:stone|ink|amber|red|gray|slate|zinc|neutral)-\d{2,3}\b|\b(?:bg|text|border|ring|stroke|fill|outline)-\[#[^\]]*\]/gu;
 

@@ -22,9 +22,11 @@ carry the color.
    leak is on screen: a new API key, a secret handle, or a revealed secret. A sealed
    secret shows nothing secret, so it stays neutral until it is revealed. Do not use amber
    for decoration, focus, or warnings about other things.
-5. **Every page works without script.** Links, forms, and `<details>` elements carry the
-   navigation. A script can add convenience, such as a Copy button, but nothing depends
-   on it.
+5. **Every page works without script, except a secret view.** Links, forms, and
+   `<details>` elements carry the navigation. A script can add convenience, such as a Copy
+   button. The one exception is the one-time secret view: its key is in the link's
+   fragment, which only the page script can read, so revealing needs script. The page says
+   so in a `<noscript>` notice.
 6. **The system chooses the scheme.** Each page has a light and a dark scheme, selected by
    `prefers-color-scheme`. Both schemes get the same care.
 
@@ -68,7 +70,7 @@ sit on. Check each new pair before you add a token.
 | Metadata on ground | 5.7 | 7.5 |
 | Metadata on frame | 4.9 | 6.4 |
 | Error on ground | 6.3 | 8.9 |
-| Field edge on well | 3.4 | 4.0 |
+| Field edge on well | 3.4 | 4.3 |
 | Sensitive on ground | 4.8 | 7.7 |
 | Solid button text on link | 9.9 | 9.2 |
 
@@ -133,7 +135,8 @@ Plain CSS in `styles.css` repeats `reading-wide` as `56.25rem`. Change both toge
 
 Every button, field, choice, and text action is at least a 36px target, and 42px on
 phones. That includes text actions in a table, such as Revoke, and a single link under a
-form, such as "Create another". The `Brand` mark is a 34px link, as in the gallery header.
+form, such as "Create another". The `Brand` mark is a link of 30px on phones and 34px
+from `sm`, as in the gallery header.
 
 ## Components
 
@@ -159,8 +162,8 @@ add an option to that component.
   - A segmented choice is a row of radio labels inside one field edge. The checked choice
     fills with the link color.
   - An error message uses the error color, `text-sm`, and `role="alert"`.
-- **Sheet:** the folded page at the center of each secret view. It sits on the well with
-  a rule edge and a folded top-right corner in the frame tone.
+- **Sheet:** the page at the center of each secret view. A sheet that holds a secret sits
+  on the well with a rule edge and a folded top-right corner in the frame tone.
   - A sheet that shows a handle or a revealed value has a 3px amber top edge and an amber
     fold. The value sits in a frame-tone box with a 6px radius. A new API key sits in the
     same value box inside its amber notice.
@@ -186,7 +189,7 @@ add an option to that component.
 
 - Name a control by what it does: "Seal secret", "Reveal once", "Copy handle".
 - Keep one name for an action through the whole flow.
-- Say what happened and what to do next in an error: "Wrong password." or "Ask the
+- Say what happened and what to do next in an error: "Incorrect password." or "Ask the
   sender for a new link."
 - Do not apologize, and do not add text that only decorates.
 
@@ -194,5 +197,6 @@ add an option to that component.
 
 1. Look at the page in both schemes at 390, 720, and 1152px wide.
 2. Move through it with the keyboard. Each control must show the focus ring.
-3. Turn off JavaScript and do the page's main task.
+3. Turn off JavaScript and do the page's main task. On a secret view, check that the
+   `<noscript>` notice explains why Reveal needs script.
 4. Check each new color pair against the contrast table.

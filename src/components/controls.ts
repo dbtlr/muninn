@@ -1,5 +1,6 @@
-// Class lists for the form controls the login, API keys, and secret pages
-// share, so each kind of control has one look (DESIGN.md, Components).
+// Class lists for the app's shared controls, so each kind of control has one
+// look (DESIGN.md, Components): the form controls of the login, API keys, and
+// secret pages, the focus ring every page uses, and inline code.
 // Fields, solid buttons, and segmented choices are square paper controls,
 // so their focus ring stays square; text actions are links, and round it
 // with `focusRing`.
