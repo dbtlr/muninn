@@ -34,7 +34,7 @@ check this order. A [backup](backups.md) needs both stores from the same point i
 
 The original bytes are authoritative. Muninn can rebuild rendered Markdown,
 [embedded file positions](rendering.md#embedded-files-with-owner-login), and gallery previews.
-Both runtimes queue previews after publication. Node.js checks for missing previews at startup.
+Both runtimes queue previews after publication. Node.js checks for missing and [outdated](rendering.md#refresh-previews-after-a-look-change) previews at startup.
 The [Worker](cloudflare.md#check-gallery-previews) checks on a schedule.
 A failed preview must leave the artifact available.
 

@@ -114,8 +114,8 @@ describe('R2PreviewFailureStore', () => {
     const thumbnails = new R2ThumbnailStore(env.MUNINN_BUCKET);
     await store.record('abc');
 
-    await expect(thumbnails.has('abc')).resolves.toBe(false);
-    await expect(thumbnails.missing(['abc'])).resolves.toEqual(['abc']);
+    await expect(thumbnails.lookVersion('abc')).resolves.toBeNull();
+    await expect(thumbnails.outdated(new Map([['abc', 1]]))).resolves.toEqual(['abc']);
   });
 
   it('refuses an id that is not safe as an object key', async () => {

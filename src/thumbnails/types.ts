@@ -13,11 +13,19 @@ export type ThumbnailRenderer = {
   render: (target: ThumbnailTarget) => Promise<Uint8Array | null>;
 };
 
+// One preview JPEG per artifact, with the look version that drew it (see
+// look.ts). A write replaces the previous JPEG in one step, so a reader sees
+// the old preview or the new one, never neither. A store may record the
+// version in a second step after the JPEG (the filesystem store does), so
+// lookVersion can briefly report the previous version.
 export type ThumbnailStore = {
-  has: (id: string) => Promise<boolean>;
+  // The stored preview's look version: null when there is no preview, and
+  // UNRECORDED_LOOK_VERSION for a preview stored without a record.
+  lookVersion: (id: string) => Promise<number | null>;
   read: (id: string) => Promise<Uint8Array | null>;
+  // Removes the preview and its version record.
   remove: (id: string) => Promise<void>;
-  write: (id: string, bytes: Uint8Array) => Promise<void>;
+  write: (id: string, bytes: Uint8Array, lookVersion: number) => Promise<void>;
 };
 
 // Draws a Markdown artifact's mermaid fences for its preview, in a browser of

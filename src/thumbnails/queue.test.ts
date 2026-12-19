@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import type { MediaType } from '../artifacts/media.js';
 import type { Artifact } from '../artifacts/types.js';
+import { currentLookVersion } from './look.js';
 import { createThumbnailQueue } from './queue.js';
 import type { ThumbnailRenderer, ThumbnailStore, ThumbnailTarget } from './types.js';
 
-function artifact(id: string): Artifact {
+function artifact(id: string, mediaType: MediaType = 'text/html'): Artifact {
   return {
     createdAt: '2026-09-24T10:00:00.000Z',
     description: 'd',
     id,
-    mediaType: 'text/html',
+    mediaType,
     project: 'p',
     title: id,
   };
@@ -17,15 +19,18 @@ function artifact(id: string): Artifact {
 
 function memoryStore(): ThumbnailStore & { files: Map<string, Uint8Array> } {
   const files = new Map<string, Uint8Array>();
+  const looks = new Map<string, number>();
   return {
     files,
-    has: async (id) => files.has(id),
+    lookVersion: async (id) => (files.has(id) ? (looks.get(id) ?? 1) : null),
     read: async (id) => files.get(id) ?? null,
     remove: async (id) => {
       files.delete(id);
+      looks.delete(id);
     },
-    write: async (id, bytes) => {
+    write: async (id, bytes, lookVersion) => {
       files.set(id, bytes);
+      looks.set(id, lookVersion);
     },
   };
 }
@@ -154,7 +159,7 @@ describe('createThumbnailQueue', () => {
     await queue.idle();
 
     expect(renderer.calls.map((call) => call.id)).toEqual(['a', 'b']);
-    await expect(store.has('b')).resolves.toBe(true);
+    await expect(store.lookVersion('b')).resolves.not.toBeNull();
   });
 
   it('skips an artifact that was removed before its turn', async () => {
@@ -192,7 +197,7 @@ describe('createThumbnailQueue', () => {
     inFlight.open();
     await queue.idle();
 
-    await expect(store.has('a')).resolves.toBe(false);
+    await expect(store.lookVersion('a')).resolves.toBeNull();
   });
 
   it('drops a preview whose artifact was removed while it was being written', async () => {
@@ -201,10 +206,10 @@ describe('createThumbnailQueue', () => {
     const writeStarted = gate();
     const writeLands = gate();
     const write = store.write;
-    store.write = async (id, bytes) => {
+    store.write = async (id, bytes, lookVersion) => {
       writeStarted.open();
       await writeLands.wait;
-      await write(id, bytes);
+      await write(id, bytes, lookVersion);
     };
     const renderer = fakeRenderer((target) => Promise.resolve(bytesFor(target.id)));
     const queue = createThumbnailQueue({
@@ -221,7 +226,7 @@ describe('createThumbnailQueue', () => {
     writeLands.open();
     await queue.idle();
 
-    await expect(store.has('a')).resolves.toBe(false);
+    await expect(store.lookVersion('a')).resolves.toBeNull();
   });
 
   it('keeps draining after a renderer failure and reports it', async () => {
@@ -245,7 +250,7 @@ describe('createThumbnailQueue', () => {
     queue.enqueue('good');
     await queue.idle();
 
-    await expect(store.has('bad')).resolves.toBe(false);
+    await expect(store.lookVersion('bad')).resolves.toBeNull();
     await expect(store.read('good')).resolves.toEqual(bytesFor('good'));
     expect(reported).toEqual(['Thumbnail render failed for bad: boom']);
   });
@@ -275,7 +280,7 @@ describe('createThumbnailQueue', () => {
     expect(reported).toEqual([
       'Thumbnail render failed for locked: SQLITE_BUSY: database is locked',
     ]);
-    await expect(store.has('fine')).resolves.toBe(true);
+    await expect(store.lookVersion('fine')).resolves.not.toBeNull();
   });
 
   it('stores nothing when the renderer declines with null', async () => {
@@ -292,15 +297,15 @@ describe('createThumbnailQueue', () => {
 
   it('checks stored thumbnails one at a time during backfill', async () => {
     const store = memoryStore();
-    const has = store.has;
+    const lookVersion = store.lookVersion;
     let inFlight = 0;
     let most = 0;
-    store.has = async (id) => {
+    store.lookVersion = async (id) => {
       inFlight += 1;
       most = Math.max(most, inFlight);
       await Promise.resolve();
       inFlight -= 1;
-      return has(id);
+      return lookVersion(id);
     };
     const queue = createThumbnailQueue({ lookup: found, store });
 
@@ -309,16 +314,70 @@ describe('createThumbnailQueue', () => {
     expect(most).toBe(1);
   });
 
-  it('backfills only artifacts without a stored thumbnail', async () => {
+  it('backfills artifacts without a current thumbnail and leaves current ones', async () => {
     const store = memoryStore();
-    await store.write('have', bytesFor('have'));
-    const renderer = fakeRenderer((target) => Promise.resolve(bytesFor(target.id)));
-    const queue = createThumbnailQueue({ lookup: found, store });
+    const markdown = currentLookVersion('text/markdown');
+    await store.write('current', bytesFor('current'), markdown);
+    await store.write('older', bytesFor('older'), markdown - 1);
+    await store.write('newer', bytesFor('newer'), markdown + 1);
+    const items = [
+      artifact('current', 'text/markdown'),
+      artifact('older', 'text/markdown'),
+      artifact('newer', 'text/markdown'),
+      artifact('need', 'text/markdown'),
+    ];
+    const lookup = async (id: string) => items.find((item) => item.id === id) ?? null;
+    const renderer = fakeRenderer((target) => Promise.resolve(bytesFor(`${target.id}:v2`)));
+    const queue = createThumbnailQueue({ lookup, store });
     queue.start(renderer, BASE);
 
-    await queue.backfill([artifact('have'), artifact('need')]);
+    await queue.backfill(items);
     await queue.idle();
 
-    expect(renderer.calls.map((call) => call.id)).toEqual(['need']);
+    // A version that differs either way is redrawn, so a rollback redraws too.
+    expect(renderer.calls.map((call) => call.id)).toEqual(['older', 'newer', 'need']);
+    await expect(store.read('current')).resolves.toEqual(bytesFor('current'));
+    await expect(store.read('older')).resolves.toEqual(bytesFor('older:v2'));
+    await expect(store.lookVersion('older')).resolves.toBe(markdown);
+    await expect(store.lookVersion('newer')).resolves.toBe(markdown);
+  });
+
+  it('records the look version of the artifact kind with each preview', async () => {
+    const store = memoryStore();
+    const items = [artifact('page'), artifact('notes', 'text/plain')];
+    const lookup = async (id: string) => items.find((item) => item.id === id) ?? null;
+    const renderer = fakeRenderer((target) => Promise.resolve(bytesFor(target.id)));
+    const queue = createThumbnailQueue({ lookup, store });
+    queue.start(renderer, BASE);
+
+    queue.enqueue('page');
+    queue.enqueue('notes');
+    await queue.idle();
+
+    await expect(store.lookVersion('page')).resolves.toBe(currentLookVersion('text/html'));
+    await expect(store.lookVersion('notes')).resolves.toBe(currentLookVersion('text/plain'));
+  });
+
+  it('keeps an outdated preview when its redraw fails or is declined', async () => {
+    const store = memoryStore();
+    const old = currentLookVersion('text/markdown') - 1;
+    await store.write('fails', bytesFor('fails'), old);
+    await store.write('declined', bytesFor('declined'), old);
+    const items = [artifact('fails', 'text/markdown'), artifact('declined', 'text/markdown')];
+    const lookup = async (id: string) => items.find((item) => item.id === id) ?? null;
+    const renderer = fakeRenderer((target) =>
+      target.id === 'fails' ? Promise.reject(new Error('boom')) : Promise.resolve(null),
+    );
+    const queue = createThumbnailQueue({ lookup, report: () => {}, store });
+    queue.start(renderer, BASE);
+
+    await queue.backfill(items);
+    await queue.idle();
+
+    expect(renderer.calls).toHaveLength(2);
+    await expect(store.read('fails')).resolves.toEqual(bytesFor('fails'));
+    await expect(store.lookVersion('fails')).resolves.toBe(old);
+    await expect(store.read('declined')).resolves.toEqual(bytesFor('declined'));
+    await expect(store.lookVersion('declined')).resolves.toBe(old);
   });
 });

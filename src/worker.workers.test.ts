@@ -18,6 +18,7 @@ import {
   createBrowserRenderingRenderer,
   RenderUnavailableError,
 } from './thumbnails/browser-rendering-renderer.js';
+import { currentLookVersion, UNRECORDED_LOOK_VERSION } from './thumbnails/look.js';
 import type { ThumbnailRenderer } from './thumbnails/types.js';
 import type { WorkerEnv } from './worker-services.js';
 import { createWorkerServices } from './worker-services.js';
@@ -522,6 +523,18 @@ async function publishImage(testEnv: WorkerEnv) {
   return { ...addedArtifactSchema.parse(JSON.parse(result.content[0]?.text ?? '{}')), headers };
 }
 
+async function publishMarkdown(testEnv: WorkerEnv): Promise<string> {
+  const { id } = await createWorkerServices(testEnv).artifacts.createArtifact({
+    content: new TextEncoder().encode('# Notes'),
+    description: 'Markdown preview',
+    filename: 'notes.md',
+    mediaType: 'text/markdown',
+    project: 'test',
+    title: 'Notes',
+  });
+  return id;
+}
+
 // Writes a failure record as the consumer stores it, with a chosen retry time.
 async function putFailure(id: string, failures: number, retryAt: Date) {
   await env.MUNINN_BUCKET.put(`thumb-failures/${id}`, new Uint8Array(), {
@@ -619,7 +632,7 @@ describe('Worker gallery previews', () => {
     });
     await worker.queue({ messages: [message(removed.id), message(live.id)] }, testEnv);
     expect(fake.render).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: live.id }));
-    await expect(thumbnails.has(live.id)).resolves.toBe(false);
+    await expect(thumbnails.lookVersion(live.id)).resolves.toBeNull();
   });
 
   it('retries only unavailable renders and continues the batch after a decline or bad page', async () => {
@@ -637,12 +650,8 @@ describe('Worker gallery previews', () => {
     expect(messages.map((m) => m.ack.mock.calls.length)).toEqual([0, 1, 1, 1]);
     expect(fake.close).toHaveBeenCalledOnce();
     const { previewFailures, thumbnails } = createWorkerServices(testEnv);
-    await expect(Promise.all(messages.map((m) => thumbnails.has(m.body)))).resolves.toEqual([
-      false,
-      false,
-      false,
-      true,
-    ]);
+    const stored = await Promise.all(messages.map((m) => thumbnails.lookVersion(m.body)));
+    expect(stored.map((look) => look !== null)).toEqual([false, false, false, true]);
     // An unavailable browser is an outage, not a failure of this file.
     await expect(
       Promise.all(messages.map((m) => previewFailures.isWaiting(m.body))),
@@ -721,7 +730,7 @@ describe('Worker gallery previews', () => {
 
     await worker.queue({ messages: [message(id)] }, testEnv);
 
-    await expect(createWorkerServices(testEnv).thumbnails.has(id)).resolves.toBe(true);
+    await expect(createWorkerServices(testEnv).thumbnails.lookVersion(id)).resolves.not.toBeNull();
     await expect(env.MUNINN_BUCKET.head(`thumb-failures/${id}`)).resolves.toBeNull();
   });
 
@@ -752,7 +761,7 @@ describe('Worker gallery previews', () => {
     const { artifacts, thumbnails } = createWorkerServices(testEnv);
     const pending = await publishImage(testEnv);
     const ready = await publishImage(testEnv);
-    await thumbnails.write(ready.id, Uint8Array.of(1));
+    await thumbnails.write(ready.id, Uint8Array.of(1), currentLookVersion('image/png'));
     await artifacts.createArtifact({
       content: new TextEncoder().encode('%PDF-1.7'),
       description: 'PDF',
@@ -782,6 +791,64 @@ describe('Worker gallery previews', () => {
 
     const sent = queue.sendBatch.mock.calls.flatMap(([batch]) => batch.map((m) => m.body));
     expect(sent.toSorted()).toEqual([missed.id, due.id].toSorted());
+  });
+
+  it('redraws a preview drawn with an older look and records the current one', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const current = await publishMarkdown(testEnv);
+    const older = await publishMarkdown(testEnv);
+    const { thumbnails } = createWorkerServices(testEnv);
+    const look = currentLookVersion('text/markdown');
+    await thumbnails.write(current, Uint8Array.of(1), look);
+    // A preview stored before look versions existed carries no metadata.
+    await env.MUNINN_BUCKET.put(`thumbs/${older}.jpg`, Uint8Array.of(2));
+
+    const renders = await scanAndDrain(queue, testEnv, (fake) =>
+      fake.render.mockResolvedValue(Uint8Array.of(3)),
+    );
+
+    expect(renders).toBe(1);
+    await expect(thumbnails.read(older)).resolves.toEqual(Uint8Array.of(3));
+    await expect(thumbnails.lookVersion(older)).resolves.toBe(look);
+    await expect(thumbnails.read(current)).resolves.toEqual(Uint8Array.of(1));
+  });
+
+  it('keeps an outdated preview when its redraw fails, and waits before the next try', async () => {
+    const queue = queueBinding();
+    const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+    const id = await publishMarkdown(testEnv);
+    await env.MUNINN_BUCKET.put(`thumbs/${id}.jpg`, Uint8Array.of(2));
+    let renders = 0;
+    for (let scan = 0; scan < 2; scan += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- each scan sees the previous one's record
+      renders += await scanAndDrain(queue, testEnv, (fake) =>
+        fake.render.mockRejectedValue(new Error('bad page')),
+      );
+    }
+
+    expect(renders).toBe(1);
+    const { previewFailures, thumbnails } = createWorkerServices(testEnv);
+    await expect(thumbnails.read(id)).resolves.toEqual(Uint8Array.of(2));
+    await expect(thumbnails.lookVersion(id)).resolves.toBe(UNRECORDED_LOOK_VERSION);
+    await expect(previewFailures.isWaiting(id)).resolves.toBe(true);
+  });
+
+  it('does not open a page for a queued copy once the preview is current', async () => {
+    const testEnv = workerEnv();
+    const id = await publishMarkdown(testEnv);
+    await createWorkerServices(testEnv).thumbnails.write(
+      id,
+      Uint8Array.of(1),
+      currentLookVersion('text/markdown'),
+    );
+    const fake = mockRenderer();
+    const copy = message(id);
+
+    await worker.queue({ messages: [copy] }, testEnv);
+
+    expect(fake.render).not.toHaveBeenCalled();
+    expect(copy.ack).toHaveBeenCalledOnce();
   });
 
   it('still sweeps expired secrets if the backfill fails', async () => {

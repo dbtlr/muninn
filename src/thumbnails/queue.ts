@@ -1,9 +1,11 @@
 import type { Artifact } from '../artifacts/types.js';
+import { needsDrawing } from './look.js';
 import { storePreview } from './store-preview.js';
 import type { ThumbnailRenderer, ThumbnailStore } from './types.js';
 
 export type ThumbnailQueue = {
-  // Queue every artifact that has no stored preview yet (boot-time catch-up).
+  // Queue every artifact whose stored preview is missing or was drawn with
+  // another look version (boot-time catch-up, see look.ts).
   // Resolves once they are queued, not rendered; rejects if the store
   // cannot say which previews exist.
   backfill: (artifacts: Artifact[]) => Promise<void>;
@@ -106,18 +108,18 @@ export function createThumbnailQueue({
     draining = run();
   }
 
-  // Adds each artifact without a stored preview to `pending`, checking the
+  // Adds each artifact whose preview needs drawing to `pending`, checking the
   // store one artifact at a time: this runs once at startup, so a remote
   // store gets a steady trickle of checks rather than all of them at once.
-  async function queueMissing(artifacts: Artifact[], index = 0): Promise<void> {
+  async function queueOutdated(artifacts: Artifact[], index = 0): Promise<void> {
     const artifact = artifacts[index];
     if (artifact === undefined) {
       return;
     }
-    if (!(await store.has(artifact.id))) {
+    if (needsDrawing(await store.lookVersion(artifact.id), artifact.mediaType)) {
       pending.add(artifact.id);
     }
-    await queueMissing(artifacts, index + 1);
+    await queueOutdated(artifacts, index + 1);
   }
 
   async function idle(): Promise<void> {
@@ -131,7 +133,7 @@ export function createThumbnailQueue({
 
   return {
     backfill: async (artifacts) => {
-      await queueMissing(artifacts);
+      await queueOutdated(artifacts);
       schedule();
     },
     enqueue: (id) => {

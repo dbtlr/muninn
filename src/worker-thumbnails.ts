@@ -4,6 +4,7 @@ import {
   RenderUnavailableError,
 } from './thumbnails/browser-rendering-renderer.js';
 import { canCapture } from './thumbnails/capture.js';
+import { currentLookVersion, needsDrawing } from './thumbnails/look.js';
 import { storePreview } from './thumbnails/store-preview.js';
 import type { ThumbnailRenderer } from './thumbnails/types.js';
 import type { WorkerEnv, WorkerServices } from './worker-services.js';
@@ -39,7 +40,11 @@ async function renderOne(
 ): Promise<void> {
   const { artifacts, auth, previewFailures, publicBaseUrl, thumbnails } = services;
   const artifact = await artifacts.findArtifact(id);
-  if (artifact === null || !canCapture(artifact) || (await thumbnails.has(id))) {
+  if (
+    artifact === null ||
+    !canCapture(artifact) ||
+    !needsDrawing(await thumbnails.lookVersion(id), artifact.mediaType)
+  ) {
     return;
   }
   // A copy queued before an earlier failure, or by an upload, waits as well.
@@ -99,19 +104,25 @@ export async function renderBatch(
   }
 }
 
-// Cloudflare Queues accepts up to 100 messages per sendBatch. The consumer
-// checks again because an upload may already have queued the same ID. A
-// preview that failed recently waits out its backoff instead of being sent.
+// Queues each preview that is missing or drawn with another look version
+// (see look.ts). Cloudflare Queues accepts up to 100 messages per sendBatch.
+// The consumer checks again because an upload may already have queued the
+// same ID. A preview that failed recently waits out its backoff instead of
+// being sent.
 export async function backfillPreviews(
   services: WorkerServices,
   queue: WorkerEnv['MUNINN_THUMBNAILS'],
 ): Promise<void> {
   const artifacts = await services.artifacts.listArtifacts();
-  const missing = await services.thumbnails.missing(
-    artifacts.filter(canCapture).map(({ id }) => id),
+  const outdated = await services.thumbnails.outdated(
+    new Map(
+      artifacts
+        .filter(canCapture)
+        .map(({ id, mediaType }) => [id, currentLookVersion(mediaType)] as const),
+    ),
   );
   const waiting = await services.previewFailures.waiting();
-  const ids = missing.filter((id) => !waiting.has(id));
+  const ids = outdated.filter((id) => !waiting.has(id));
   const limit = 100;
   for (let index = 0; index < ids.length; index += limit) {
     // oxlint-disable-next-line no-await-in-loop -- bound outstanding sends during a large backfill

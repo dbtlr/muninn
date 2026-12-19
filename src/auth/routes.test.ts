@@ -1139,7 +1139,7 @@ describe('with an owner password', () => {
       artifactPath: auth.artifactUrls.signedPath,
       lookup: service.findArtifact,
       store: {
-        has: async (id) => store.has(id),
+        lookVersion: async (id) => (store.has(id) ? 1 : null),
         read: async (id) => store.get(id) ?? null,
         remove: async (id) => {
           store.delete(id);
