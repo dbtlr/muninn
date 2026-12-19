@@ -1,7 +1,11 @@
+import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 
+import { serve } from '@hono/node-server';
+import { chromium } from 'playwright-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { createApp } from '../app.js';
@@ -11,6 +15,7 @@ import { SqliteOwnerAuthStore } from '../data/sqlite-owner-auth-store.js';
 import { SqliteSecretStore } from '../data/sqlite-secret-store.js';
 import type { ArtifactService } from '../data/store.js';
 import { createByteNativeArtifactService } from '../data/store.js';
+import { resolveChromiumPath } from '../thumbnails/playwright-renderer.js';
 import { SecretLimitError } from './errors.js';
 import { parseHandle } from './handle.js';
 import { ownerToAgentContract } from './owner-to-agent.test-support.js';
@@ -23,6 +28,7 @@ import {
 } from './service.js';
 import type { SecretService } from './types.js';
 
+const chromiumPath = await resolveChromiumPath(process.env);
 const PASSWORD = 'correct horse battery staple';
 // app.request() resolves paths against http://localhost.
 const ORIGIN = 'http://localhost';
@@ -876,6 +882,48 @@ describe('secret routes with an owner password', () => {
     logIn: () => logIn(app),
     request: (path, init) => app.request(path, init),
   });
+
+  it.skipIf(chromiumPath === undefined)(
+    'lets the owner correct and seal a secret in Chromium',
+    async () => {
+      const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 });
+      try {
+        await once(server, 'listening');
+        const address = server.address();
+        if (address === null || typeof address === 'string') {
+          throw new Error('Expected a TCP address');
+        }
+        const origin = `http://127.0.0.1:${String(address.port)}`;
+        process.env.MUNINN_PUBLIC_BASE_URL = origin;
+        await using browser = await chromium.launch({ executablePath: chromiumPath });
+        const page = await browser.newPage();
+        await page.goto(`${origin}/secrets/new`);
+        await page.getByLabel('Password').fill(PASSWORD);
+        await page.getByRole('button', { name: 'Log in' }).click();
+
+        // Let the browser derive Origin from each page's referrer policy.
+        async function seal(label: string) {
+          await page.getByLabel('Label').fill(label);
+          await page.getByLabel('Secret', { exact: true }).fill(SECRET);
+          const [post] = await Promise.all([
+            page.waitForResponse((res) => res.request().method() === 'POST'),
+            page.getByRole('button', { name: 'Seal secret' }).click(),
+          ]);
+          return post.status();
+        }
+
+        // A space passes HTML's required check but fails server validation.
+        await expect(seal(' ')).resolves.toBe(400);
+        await expect(seal('Deploy token')).resolves.toBe(303);
+        await expect(page.getByText(HANDLE).count()).resolves.toBe(1);
+        await page.reload();
+        await expect(page.getByText(HANDLE).count()).resolves.toBe(0);
+      } finally {
+        await promisify(server.close.bind(server))();
+      }
+    },
+    30_000,
+  );
 
   it('refuses a reveal from another origin, or with none, and keeps the secret', async () => {
     const { id, key } = await uploadSecret(app);

@@ -157,7 +157,9 @@ function newSecretForm(c: Context, status: 200 | 400 | 413 | 503, form: NewSecre
       />
     </Layout>,
     status,
-    NEW_SECRET_PAGE_HEADERS,
+    // With no-referrer, browsers send Origin: null on form POSTs and owner
+    // auth refuses them. Keep the referrer on site and only allow it on the form.
+    { ...NEW_SECRET_PAGE_HEADERS, 'Referrer-Policy': 'same-origin' },
   );
 }
 
