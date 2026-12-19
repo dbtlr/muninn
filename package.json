@@ -37,7 +37,7 @@
     "@shikijs/langs": "^4.6.1",
     "@shikijs/themes": "^4.6.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "mermaid": "^11.17.2",
@@ -50,7 +50,7 @@
     "wrangler": "^4.176.0"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "packageManager": "pnpm@11.15.1"
 }

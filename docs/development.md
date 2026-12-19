@@ -2,7 +2,7 @@
 
 ## Install dependencies
 
-Use Node.js 24 or later and pnpm 11. The [package manifest](../package.json) pins the
+Use Node.js 26 or later and pnpm 11. The [package manifest](../package.json) pins the
 pnpm version. Run commands from the repository root.
 
 If you already have pnpm 11, skip to the dependency install. Otherwise, choose one setup method.

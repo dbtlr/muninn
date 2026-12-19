@@ -26,7 +26,7 @@ For a password or token, use a [one-time secret](docs/secrets.md).
 
 ## Start Muninn with Docker
 
-You need Git, Node.js 24 or later, pnpm 11, and a running Docker daemon.
+You need Git, Node.js 26 or later, pnpm 11, and a running Docker daemon.
 
 Clone the repository. If you already have a checkout, open its root directory instead.
 
