@@ -264,6 +264,17 @@ describe('document-relative URLs', () => {
     expect(html).toContain('<a href="/a/sub/file.png">down</a>');
   });
 
+  // `..//host` climbs to the root, so it resolves to the path `//host` on
+  // this origin. Written out bare, `//host` would name another host.
+  it('keeps a path that resolves to `//` on this origin instead of making it protocol-relative', () => {
+    const { html } = renderMarkdownToHtml(
+      '[x](..//evil.example/x) ![y](%2e%2e//evil.example/y.png)\n',
+    );
+
+    expect(html).toContain('<a href="/.//evil.example/x">x</a>');
+    expect(html).toContain('<img src="/.//evil.example/y.png" alt="y">');
+  });
+
   it.each([
     ['an absolute URL', 'https://example.com/x.png'],
     ['a protocol-relative URL', '//example.com/x.png'],

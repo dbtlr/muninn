@@ -168,10 +168,11 @@ function extractHeadings(tokens: Token[]): HeadingInfo[] {
 // browser would resolve `![x](<id>)` to /view/<id>. So a document-relative
 // URL is written out as the root-relative path a browser at /a/:id resolves
 // it to: `<id>` becomes `/a/<id>`, which also lets the embed extractor sign
-// it. A `<base>` element is not used: it would move fragment links and the
-// viewer bar's own links. URLs that do not depend on the page's directory
-// stay as written: a scheme (`https:`, `mailto:`), `//host`, a root-relative
-// path, and the same-document forms (empty, `?query`, `#fragment`).
+// it. A `<base>` element is not used: it would move the page's own fragment
+// links, such as the table of contents. URLs that do not depend on the page's
+// directory stay as written: a scheme (`https:`, `mailto:`), `//host`, a
+// root-relative path, and the same-document forms (empty, `?query`,
+// `#fragment`).
 const ARTIFACT_DIRECTORY = new URL('http://muninn.invalid/a/');
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/u;
 
@@ -180,7 +181,11 @@ function resolveAgainstArtifactDirectory(url: string): string {
     return url;
   }
   const resolved = new URL(url, ARTIFACT_DIRECTORY);
-  return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  // `..//host` resolves to the path `//host` on this origin. Written out
+  // bare, `//host` names another host, so a `/.` segment keeps it on this
+  // origin; the browser removes that segment when it resolves the path.
+  const path = resolved.pathname.startsWith('//') ? `/.${resolved.pathname}` : resolved.pathname;
+  return `${path}${resolved.search}${resolved.hash}`;
 }
 
 // The URL attribute of each inline token type that carries one.
