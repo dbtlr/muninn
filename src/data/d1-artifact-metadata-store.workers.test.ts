@@ -238,7 +238,7 @@ describe('D1ArtifactMetadataStore renderings', () => {
     const content = new R2ArtifactContentStore(env.MUNINN_BUCKET);
     const thumbnails = new R2ThumbnailStore(env.MUNINN_BUCKET);
     await content.write(artifact.id, 'image/jpeg', Uint8Array.from([1]));
-    await thumbnails.write(artifact.id, Uint8Array.from([2]));
+    await thumbnails.write(artifact.id, Uint8Array.from([2]), 1);
     const store = newStore();
     await store.saveRendering(artifact.id, rendering);
 

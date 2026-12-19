@@ -1265,7 +1265,7 @@ describe('gallery index', () => {
 
     it('serves the stored JPEG with an ETag, and 304 when it matches', async () => {
       const artifact = (await service.listArtifacts({ project: 'scanner' }))[0]!;
-      await thumbnails.write(artifact.id, jpeg);
+      await thumbnails.write(artifact.id, jpeg, 1);
 
       const res = await testApp.request(`/a/${artifact.id}/thumb`);
 
