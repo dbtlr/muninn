@@ -286,8 +286,8 @@ describe('markdownRenderer.version', () => {
       .digest('hex');
 
     expect({ fingerprint, version: markdownRenderer.version }).toEqual({
-      fingerprint: 'dca6db040d110956adc806e942f25a832f887b51f8e8a1785b4951519a22952b',
-      version: 2,
+      fingerprint: '8bc2f935510ccab67bc0a9210f114777524abe65d4a33abc29738a7287838494',
+      version: 3,
     });
   });
 });
