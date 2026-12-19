@@ -63,11 +63,11 @@ If the original opens, refresh the gallery before uploading another copy.
 PDFs always use [placeholders](rendering.md#gallery-previews).
 
 - On Node.js, check the server logs for Chromium errors. If necessary, set
-  `MUNINN_CHROMIUM_PATH`. Restart the server to retry missing previews.
+  `MUNINN_CHROMIUM_PATH`. Restart the server to retry missing and outdated previews.
 - On [Cloudflare](cloudflare.md#check-gallery-previews), check the queue backlog and Worker logs.
   Verify that the producer and consumer use the same queue. Check Browser Rendering
   limits and confirm that `MUNINN_PUBLIC_BASE_URL` reaches this Worker.
-  The scheduled scan queues missing previews every 10 minutes.
+  The scheduled scan queues missing and outdated previews every 10 minutes.
   After a failed render, the Worker waits up to one day before it tries that file again.
   To retry a file before its wait ends, delete its `thumb-failures/<id>` object from the R2 bucket.
   Deleting the object does not queue the file. The next scheduled scan queues it within 10 minutes.

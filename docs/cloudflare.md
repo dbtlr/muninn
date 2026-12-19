@@ -83,7 +83,8 @@ The queue carries only artifact IDs. The consumer renders one file at a time,
 reuses a browser session across a batch, and saves JPEGs in R2. If the browser
 service is unavailable, the queue retries the affected message up to three times.
 
-The scheduled scan checks for missing JPEGs every 10 minutes, independently of queue retries.
+The scheduled scan checks for missing and [outdated](rendering.md#refresh-previews-after-a-look-change) JPEGs every 10 minutes,
+independently of queue retries.
 If a file fails to render or the renderer declines it, the Worker waits before it tries again.
 The wait is one hour after the first failure. It doubles after each failure, up to one day.
 During the wait, the scan skips the file and the consumer does not open a page for queued copies.
@@ -110,7 +111,7 @@ Local Wrangler trusts a client-supplied `CF-Connecting-IP` header.
 ## What differs from Node.js
 
 - Cloudflare supplies the client address for login limits.
-- A Cron Trigger removes expired secrets and queues missing previews every 10 minutes.
+- A Cron Trigger removes expired secrets and queues missing and outdated previews every 10 minutes.
 - Markdown previews show Mermaid source. Open the document to see its diagrams.
 - The Worker stores rendered Markdown in R2 because the HTML can exceed the D1 row limit.
 
