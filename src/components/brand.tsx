@@ -29,9 +29,9 @@ const AppIcon: FC<{ size: 'compact' | 'regular' }> = ({ size }) => (
   />
 );
 
-// The login illustration takes the place of the app icon above a larger wordmark.
-// The images are decorative; the visually hidden text gives the element its
-// name.
+// The full mark pairs the icon and wordmark. The viewer uses the icon alone.
+// Login places the larger wordmark under its own illustration. The visually
+// hidden text gives all three variants their accessible name.
 const BrandContent: FC<{ variant: 'full' | 'icon' | 'wordmark' }> = ({ variant }) => (
   <>
     {variant === 'wordmark' ? null : <AppIcon size={variant === 'icon' ? 'compact' : 'regular'} />}
