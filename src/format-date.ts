@@ -16,6 +16,17 @@ export function formatTimestamp(iso: string): string {
   return `${new Date(iso).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
 }
 
+// The UTC calendar date with a short month, "Nov 24, 2026", so it names the
+// same day as formatTimestamp whatever the host's time zone.
+export function formatUtcDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+    year: 'numeric',
+  });
+}
+
 // How long until `iso`, rounded down to a coarse unit: "59 min", "23 h",
 // "6 d". Never less than "1 min", so a time just reached reads as soon.
 export function formatTimeLeft(iso: string, now: Date): string {

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { formatTimeLeft } from './format-date.js';
+import { formatTimeLeft, formatUtcDate } from './format-date.js';
 
 const NOW = new Date('2026-01-01T00:00:00.000Z');
 
@@ -24,5 +24,24 @@ describe('formatTimeLeft', () => {
     expect(formatTimeLeft(inSeconds(3599), NOW)).toBe('59 min');
     expect(formatTimeLeft(inSeconds(1), NOW)).toBe('1 min');
     expect(formatTimeLeft(inSeconds(-5), NOW)).toBe('1 min');
+  });
+});
+
+describe('formatUtcDate', () => {
+  const originalTimeZone = process.env.TZ;
+
+  afterEach(() => {
+    if (originalTimeZone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = originalTimeZone;
+    }
+  });
+
+  it('names the UTC calendar date with a short month, whatever the host time zone', () => {
+    process.env.TZ = 'Pacific/Kiritimati';
+
+    expect(formatUtcDate('2026-11-24T23:12:36.000Z')).toBe('Nov 24, 2026');
+    expect(formatUtcDate('2026-10-06T00:20:51.000Z')).toBe('Oct 6, 2026');
   });
 });

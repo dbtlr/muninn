@@ -1,7 +1,7 @@
 import type { FC } from 'hono/jsx';
 
 import type { ApiKeySummary } from '../auth/types.js';
-import { formatTimestamp } from '../format-date.js';
+import { formatTimestamp, formatUtcDate } from '../format-date.js';
 import { Brand } from './brand.js';
 import {
   destructiveAction,
@@ -24,18 +24,38 @@ type ApiKeysPageProps = {
   mcpUrl: string;
 };
 
-const muted = 'text-sm text-raven-meta dark:text-raven-night-meta';
+const meta = 'text-raven-meta dark:text-raven-night-meta';
+const muted = `text-sm ${meta}`;
 
-// A table timestamp wraps only between its date and its time, so a phone
-// shows "2026-09-29" above "12:00:05 UTC" and never splits either.
+// A table timestamp wraps only between its date and its time, and never
+// splits either. From `sm` the date is numeric, "2026-09-29"; below `sm` it
+// has a short month in the heading color, "Sep 29, 2026", 8px before the
+// time. Both name the UTC day.
 const Timestamp: FC<{ iso: string }> = ({ iso }) => {
   const [date, time] = formatTimestamp(iso).split(/ (.*)/u);
   return (
-    <time datetime={iso}>
-      <span class="whitespace-nowrap">{date}</span> <span class="whitespace-nowrap">{time}</span>
+    <time datetime={iso} class="max-sm:col-span-2 max-sm:flex max-sm:flex-wrap max-sm:gap-x-2">
+      <span class="whitespace-nowrap max-sm:hidden">{date}</span>
+      <span class="whitespace-nowrap text-raven-ink sm:hidden dark:text-raven-title">
+        {formatUtcDate(iso)}
+      </span>{' '}
+      <span class="whitespace-nowrap">{time}</span>
     </time>
   );
 };
+
+// The label of a key's detail below `sm`, where the table header is hidden.
+// From `sm` the column header names the cell instead.
+const PhoneLabel: FC<{ children: string }> = ({ children }) => (
+  <span class={`${meta} sm:hidden`}>{children}</span>
+);
+
+// Below `sm` each key row is a grid: the name and Revoke share the first
+// line, and each timestamp sits on its own line under a label. The detail
+// cells are subgrids, so both values start at one edge.
+const phoneRow =
+  'max-sm:grid max-sm:grid-cols-[max-content_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:pt-1 max-sm:pb-4';
+const phoneDetail = 'max-sm:col-span-3 max-sm:grid max-sm:grid-cols-subgrid max-sm:p-0';
 
 // The owner's API keys for /mcp: plain form POSTs, so it works without
 // script. Creating a key shows its secret once; revoking deletes it, and
@@ -84,8 +104,8 @@ export const ApiKeysPage: FC<ApiKeysPageProps> = ({ created, error, keys, mcpUrl
     {keys.length === 0 ? (
       <p class={`mt-6 ${muted}`}>No keys yet.</p>
     ) : (
-      <table class="mt-6 w-full text-left text-sm">
-        <thead class={muted}>
+      <table class="mt-6 w-full text-left text-sm max-sm:block">
+        <thead class={`${muted} max-sm:hidden`}>
           <tr>
             <th class="py-1 pr-3 font-normal">Name</th>
             <th class="py-1 pr-3 font-normal">Created</th>
@@ -93,19 +113,28 @@ export const ApiKeysPage: FC<ApiKeysPageProps> = ({ created, error, keys, mcpUrl
             <th />
           </tr>
         </thead>
-        <tbody class="text-raven-body tabular-nums dark:text-raven-night-body">
+        <tbody class="text-raven-body tabular-nums max-sm:block dark:text-raven-night-body">
           {keys.map((key) => (
-            <tr key={key.id} class="border-t border-raven-rule dark:border-raven-night-rule">
-              <td class="py-2 pr-3 wrap-anywhere text-raven-ink dark:text-raven-title">
+            <tr
+              key={key.id}
+              class={`border-t border-raven-rule dark:border-raven-night-rule ${phoneRow}`}
+            >
+              <td class="py-2 pr-3 wrap-anywhere text-raven-ink max-sm:col-span-2 max-sm:min-w-0 max-sm:py-[11px] max-sm:pr-0 max-sm:font-semibold dark:text-raven-title">
                 {key.name}
               </td>
-              <td class="py-2 pr-3">
+              <td class={`py-2 pr-3 ${phoneDetail}`}>
+                <PhoneLabel>Created</PhoneLabel>
                 <Timestamp iso={key.createdAt} />
               </td>
-              <td class="py-2 pr-3">
-                {key.lastUsedAt === null ? 'Never' : <Timestamp iso={key.lastUsedAt} />}
+              <td class={`py-2 pr-3 ${phoneDetail} max-sm:mt-1`}>
+                <PhoneLabel>Last used</PhoneLabel>
+                {key.lastUsedAt === null ? (
+                  <span class="max-sm:col-span-2">Never</span>
+                ) : (
+                  <Timestamp iso={key.lastUsedAt} />
+                )}
               </td>
-              <td class="text-right">
+              <td class="text-right max-sm:col-start-3 max-sm:row-start-1 max-sm:whitespace-nowrap">
                 <form method="post" action={`/keys/${encodeURIComponent(key.id)}/revoke`}>
                   <button type="submit" class={destructiveAction}>
                     Revoke
