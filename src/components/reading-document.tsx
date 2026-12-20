@@ -6,7 +6,7 @@ import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
 import type { RenderedMarkdown } from '../markdown.js';
 import { focusRing } from './controls.js';
-import { projectHref } from './gallery.js';
+import { projectHref, projectLink } from './gallery.js';
 
 // Fixed filenames the vite config gives the client entries (see
 // vite.config.ts's `entryFileNames`): static paths, like Layout's own
@@ -35,11 +35,8 @@ const DocumentHeader: FC<Pick<ReadingDocumentProps, 'artifact'>> = ({ artifact }
     <h1 class="text-[27px] leading-tight font-semibold tracking-[-.5px] text-balance wrap-anywhere text-raven-ink reading-wide:text-[34px] reading-wide:tracking-[-.6px] dark:text-raven-title">
       {artifact.title}
     </h1>
-    <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px] text-raven-meta tabular-nums dark:text-raven-night-meta">
-      <a
-        href={projectHref(artifact.project)}
-        class={`font-semibold text-raven-link hover:underline dark:text-raven-violet ${focusRing}`}
-      >
+    <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-2 text-[13px] text-raven-meta tabular-nums dark:text-raven-night-meta">
+      <a href={projectHref(artifact.project)} class={projectLink}>
         {artifact.project}
       </a>
       <span class="font-mono text-xs">{kindOf(artifact.mediaType)}</span>

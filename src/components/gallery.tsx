@@ -4,11 +4,15 @@ import type { Artifact } from '../data/store.js';
 import { formatDate } from '../format-date.js';
 import { kindOf } from '../index-view.js';
 import { THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH } from '../thumbnails/placeholder.js';
-import { focusRing } from './controls.js';
+import { focusRing, tapTarget } from './controls.js';
 
 export function projectHref(project: string): string {
   return `/p/${encodeURIComponent(project)}`;
 }
+
+// Reuse the space around the metadata row for the tap target. Keep the
+// same padding inside it when a long project name wraps onto more lines.
+export const projectLink = `inline-flex ${tapTarget} -my-1 items-center py-1 font-semibold wrap-anywhere text-raven-link hover:underline dark:text-raven-violet ${focusRing}`;
 
 // Every card opens the in-app viewer. The draft's own link, /a/:id, stays
 // the address that identifies it; the viewer offers it as Open original.
@@ -52,11 +56,8 @@ export const ArtifactGallery: FC<GalleryProps> = ({ artifacts, emptyMessage }) =
               {artifact.title}
             </span>
           </a>
-          <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[13px] text-raven-meta dark:text-raven-night-meta">
-            <a
-              href={projectHref(artifact.project)}
-              class={`font-semibold text-raven-link hover:underline dark:text-raven-violet ${focusRing}`}
-            >
+          <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-2 text-[13px] text-raven-meta dark:text-raven-night-meta">
+            <a href={projectHref(artifact.project)} class={projectLink}>
               {artifact.project}
             </a>
             <span class="font-mono text-xs whitespace-nowrap">{kindOf(artifact.mediaType)}</span>

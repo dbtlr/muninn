@@ -2,7 +2,7 @@ import type { FC } from 'hono/jsx';
 
 import type { CountedProject, IndexView } from '../index-view.js';
 import { Brand } from './brand.js';
-import { focusRing } from './controls.js';
+import { focusRing, tapTarget } from './controls.js';
 import { projectHref } from './gallery.js';
 
 type IndexHeaderProps = {
@@ -32,9 +32,11 @@ const action = `${target} ${focusRing} text-raven-meta hover:text-raven-ink dark
 // On desktop, let the filters wrap inside their group so the divider
 // stays between the filters and the account actions.
 const group = 'flex flex-wrap items-baseline gap-x-[17px] sm:gap-x-[15px] gallery-row:gap-x-5';
-// A flex row so an unbroken project name truncates inside its column while
-// the count stays visible.
-const menuLink = `flex items-baseline break-inside-avoid py-1 ${focusRing} text-raven-body hover:text-raven-ink dark:text-raven-night-body dark:hover:text-raven-title`;
+// A full target. Its one grid row sits centered in the target, with the name
+// and count on one baseline. The name's column can shrink, so an unbroken
+// project name truncates inside its menu column while the count stays
+// visible.
+const menuLink = `grid ${tapTarget} grid-cols-[minmax(0,max-content)_auto] content-center items-baseline break-inside-avoid ${focusRing} text-raven-body hover:text-raven-ink dark:text-raven-night-body dark:hover:text-raven-title`;
 const menuName = 'min-w-0 truncate';
 const menuCount = `shrink-0 ${count}`;
 
@@ -71,7 +73,7 @@ export const IndexHeader: FC<IndexHeaderProps> = ({
             class="shrink-0 border-x-4 border-t-[5px] border-x-transparent border-t-raven-meta dark:border-t-raven-night-meta"
           />
         </summary>
-        <div class="absolute top-full left-0 z-10 mt-1 w-full max-w-[600px] columns-2 gap-x-8 border border-raven-rule bg-white px-4 py-3 shadow-lg sm:columns-3 dark:border-raven-night-rule dark:bg-raven-night-frame dark:shadow-black/50">
+        <div class="absolute top-full left-0 z-10 mt-1 w-full max-w-[600px] columns-2 gap-x-8 border border-raven-rule bg-white px-4 py-[7px] shadow-lg sm:py-2.5 sm:columns-3 dark:border-raven-night-rule dark:bg-raven-night-frame dark:shadow-black/50">
           <a href="/" class={menuLink}>
             <span class={menuName}>All projects</span>
             <span class={menuCount}>
