@@ -34,8 +34,8 @@ initialize({
 // Each diagram fits the column, but stops shrinking at a readable size and
 // scrolls in its own box past that (see diagram-size.ts and styles.css).
 // A fence mermaid cannot parse shows its error in place and must not stop
-// the others from being sized. The selector is mermaid's default, which an
-// options object replaces.
+// the others from being sized. The selector is mermaid's default, named
+// here so the call states what it draws.
 await run({ querySelector: '.mermaid', suppressErrors: true });
 for (const svg of document.querySelectorAll<SVGSVGElement>('.mermaid svg')) {
   const minWidth = readableMinWidth(svg.style.maxWidth);

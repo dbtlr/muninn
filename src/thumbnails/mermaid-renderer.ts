@@ -25,8 +25,9 @@ import type { MermaidRenderer } from './types.js';
 //
 // The page holds Mermaid's single-file bundle and nothing else. Diagram text
 // enters only as an argument to Muninn's own evaluate call: Muninn never
-// inserts it as markup. Mermaid parses it and draws its labels as SVG text,
-// and `securityLevel: 'strict'` limits its link URLs. The network isolation
+// inserts it as markup. Mermaid parses it and draws its labels as SVG text.
+// Its output keeps only http, https, and mailto links at every security level
+// but `stricter`; `strict` stays as the safe default. The network isolation
 // does not depend on Mermaid being free of bugs; see mermaidLaunchOptions and
 // MERMAID_CONTEXT_OPTIONS.
 
