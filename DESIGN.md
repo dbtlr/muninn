@@ -167,7 +167,9 @@ add an option to that component.
   - A solid button is square and filled with the link color. Its text is white by day
     and `raven-night` after dark. On hover, the fill turns to the heading color.
   - A text action is a link-colored underlined word. A destructive text action uses the
-    error color and underlines on hover.
+    error color and underlines on hover. A corner text action puts its word at the bottom
+    right of a square target, on the baseline of the label beside it, as the secret
+    form's Show toggle does.
   - A segmented choice is a row of radio labels inside one field edge. The checked choice
     fills with the link color.
   - An error message uses the error color, `text-sm`, and `role="alert"`.

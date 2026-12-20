@@ -3,6 +3,7 @@ import type { FC, PropsWithChildren } from 'hono/jsx';
 import { formatTimestamp } from '../format-date.js';
 import { Brand } from './brand.js';
 import {
+  cornerTextAction,
   errorText,
   field,
   fieldLabel,
@@ -174,10 +175,6 @@ export const EXPIRY_CHOICES = [
   { label: '7 d', seconds: 604_800 },
 ] as const;
 
-// The form's Show toggle: a text action whose word sits on the label's
-// baseline, at the bottom right of its 42px (36px from `sm`) target.
-const maskToggle = `inline-flex min-h-[42px] min-w-[42px] cursor-pointer items-end justify-end pb-0.5 text-sm text-raven-link underline underline-offset-2 sm:min-h-9 sm:min-w-9 dark:text-raven-violet ${focusRing}`;
-
 type NewSecretPageProps = {
   // Shown under the button after a refused create.
   error?: string;
@@ -214,7 +211,7 @@ export const NewSecretPage: FC<NewSecretPageProps> = ({ error, expires, label })
           aria-controls="secret-content"
           aria-pressed="false"
           hidden
-          class={maskToggle}
+          class={cornerTextAction}
         >
           Show
         </button>
