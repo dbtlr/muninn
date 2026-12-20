@@ -29,17 +29,17 @@ const AppIcon: FC<{ size: 'compact' | 'regular' }> = ({ size }) => (
   />
 );
 
-// Muninn's mark: the app icon beside the condensed name, or the icon alone.
-// The images are decorative; the visually hidden text gives the element its
-// name.
-const BrandContent: FC<{ iconOnly: boolean }> = ({ iconOnly }) => (
+// The full mark pairs the icon and wordmark. The viewer uses the icon alone.
+// Login places the larger wordmark under its own illustration. The visually
+// hidden text gives all three variants their accessible name.
+const BrandContent: FC<{ variant: 'full' | 'icon' | 'wordmark' }> = ({ variant }) => (
   <>
-    <AppIcon size={iconOnly ? 'compact' : 'regular'} />
-    {iconOnly ? null : (
+    {variant === 'wordmark' ? null : <AppIcon size={variant === 'icon' ? 'compact' : 'regular'} />}
+    {variant === 'icon' ? null : (
       <svg
         aria-hidden="true"
         viewBox="7 -126 417 126"
-        class="block h-[18px] w-auto fill-current sm:h-[20.5px]"
+        class={`block w-auto fill-current ${variant === 'wordmark' ? 'h-[30px]' : 'h-[18px] sm:h-[20.5px]'}`}
       >
         <path d={WORDMARK_PATH} />
       </svg>
@@ -53,18 +53,18 @@ export const Brand: FC<BrandProps> = ({ class: extra = '', element, iconOnly = f
     const layout = iconOnly ? 'grid shrink-0 place-items-center' : brand;
     return (
       <a href="/" class={`${layout} ${extra}`}>
-        <BrandContent iconOnly={iconOnly} />
+        <BrandContent variant={iconOnly ? 'icon' : 'full'} />
       </a>
     );
   }
   const classes = `${brand} ${extra}`;
   return element === 'h1' ? (
     <h1 class={classes}>
-      <BrandContent iconOnly={false} />
+      <BrandContent variant="wordmark" />
     </h1>
   ) : (
     <p class={classes}>
-      <BrandContent iconOnly={false} />
+      <BrandContent variant="full" />
     </p>
   );
 };

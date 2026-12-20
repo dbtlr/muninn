@@ -571,11 +571,11 @@ describe('with an owner password', () => {
     expect(body).toContain('action="/login"');
     expect(body).toContain('type="password"');
     expect(body).toContain('value="/a/abc"');
-    // The Muninn mark heads the form, without a link into the gallery.
-    expect(body).toMatch(
-      /<h1[^>]*>(?:(?!<\/h1>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/h1>)[\s\S])*>Muninn<\/span>/u,
-    );
-    expect(body).not.toContain('a<span');
+    // The illustrated heading names the site once, without a gallery link.
+    expect(body).toMatch(/<h1[^>]*>(?:(?!<\/h1>)[\s\S])*>Muninn<\/span>/u);
+    expect(body).toContain('src="/assets/raven-login.svg" alt=""');
+    expect(body).not.toContain('src="/assets/app-icon.svg"');
+    expect(body).not.toContain('<a href="/"');
   });
 
   it('links the Muninn mark home from the key page', async () => {

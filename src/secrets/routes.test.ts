@@ -399,6 +399,9 @@ describe.each(modes)('secret routes $name', ({ authOn }) => {
 
       expect(ravenInkIssues(pending)).toEqual([]);
       expect(ravenInkIssues(unavailable)).toEqual([]);
+      // Only a pending link shows the sealed letter, and the image carries no secret data.
+      expect(pending).toContain('src="/assets/raven-sealed.svg" alt=""');
+      expect(unavailable).not.toContain('raven-sealed.svg');
     });
 
     it('serves its pages so no cache keeps them, no link leaks them, and no frame holds them', async () => {

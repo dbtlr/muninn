@@ -115,10 +115,13 @@ export const SecretPage: FC<SecretPageProps> = ({ expiresIn, filename, label }) 
   <Shell data={filename === null ? {} : { 'data-filename': filename }}>
     <section id="secret-ready">
       <Seal tone="sealed">
-        <Icon shape="locked" />
-        <p class="mt-2.5 font-mono tracking-[0.18em] text-raven-meta dark:text-raven-night-meta">
-          •••• •••• ••••
-        </p>
+        <img
+          src="/assets/raven-sealed.svg"
+          alt=""
+          width={143}
+          height={103}
+          class="mx-auto block h-auto"
+        />
         <h1 class={title}>{label}</h1>
         {filename === null ? null : <p class={`${sub} font-mono break-all`}>{filename}</p>}
         <p class={sub}>From an agent · expires in {expiresIn}</p>

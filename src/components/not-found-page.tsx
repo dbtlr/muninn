@@ -7,26 +7,24 @@ type NotFoundPageProps = { id: string };
 
 // An unknown id at /a/:id or /view/:id. A reader of /a/:id may have no
 // session, so the Muninn mark is plain text, not a link into the gallery.
-// The empty page is the secret pages' folded sheet, drawn dashed.
 export const NotFoundPage: FC<NotFoundPageProps> = ({ id }) => (
   <main class="mx-auto max-w-sm pt-16 text-center">
     <Brand element="p" class="mx-auto" />
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 64 80"
-      width="64"
-      height="80"
-      stroke-dasharray="4 3"
-      class="mx-auto mt-8 block fill-none stroke-raven-field dark:stroke-raven-night-field"
-    >
-      <path d="M.5 .5H47.5L63.5 16.5V79.5H.5Z M47.5 .5V16.5H63.5" />
-    </svg>
+    <img
+      src="/assets/raven-missing.svg"
+      alt=""
+      width={174}
+      height={133}
+      class="mx-auto mt-6 block h-auto"
+    />
     <h1 class="mt-5 text-[22px] font-semibold text-raven-ink dark:text-raven-title">
       Artifact not found
     </h1>
-    <p class="mt-2">
-      No artifact exists with id <code class={`${inlineCode} wrap-anywhere`}>{id}</code>. It may
-      have been removed, or the link may be incorrect.
+    <p class="mx-auto mt-2 max-w-72 text-balance">
+      Check the link or ask the sender for a new one.
+    </p>
+    <p class="mt-4 text-raven-meta dark:text-raven-night-meta">
+      <span class="text-sm">ID</span> <code class={`${inlineCode} wrap-anywhere`}>{id}</code>
     </p>
   </main>
 );

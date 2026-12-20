@@ -14,7 +14,14 @@ type LoginPageProps = {
 // There is no username field because there is only one owner.
 export const LoginPage: FC<LoginPageProps> = ({ error, next }) => (
   <main class="mx-auto max-w-sm pt-16">
-    <Brand element="h1" class="mx-auto" />
+    <img
+      src="/assets/raven-login.svg"
+      alt=""
+      width={350}
+      height={162}
+      class="mx-auto block h-auto max-w-full"
+    />
+    <Brand element="h1" class="mx-auto mt-3" />
     <form method="post" action="/login" class="mt-6">
       <input type="hidden" name="next" value={next} />
       <label for="password" class={fieldLabel}>
