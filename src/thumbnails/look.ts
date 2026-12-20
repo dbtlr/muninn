@@ -11,7 +11,8 @@ export const PREVIEW_LOOK_VERSIONS: Readonly<Record<RenderingMode, number>> = {
   binary: 1,
   html: 1,
   // 2: the Raven ink reading view (ART-112).
-  markdown: 2,
+  // 3: Mermaid 13 diagrams (ART-124).
+  markdown: 3,
   text: 2,
 };
 

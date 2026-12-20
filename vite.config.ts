@@ -72,10 +72,10 @@ export default defineConfig({
   // file exists right there in dist/public.
   base: '/assets/',
   build: {
-    // The largest lazily loaded chunks are Shiki's C++ grammar (~797 kB) and
-    // Mermaid's largest diagram renderer (~662 kB). Each is an extra chunk
-    // file, fetched only for the language or diagram type a page uses and
-    // never part of the server bundle, so the limit sits just above them.
+    // The largest lazily loaded chunk is Shiki's C++ grammar (~797 kB); no
+    // Mermaid chunk passes ~155 kB. Each is an extra chunk file, fetched only
+    // for the language or diagram type a page uses and never part of the
+    // server bundle, so the limit sits just above the largest.
     chunkSizeWarningLimit: 800,
     emptyOutDir: true,
     outDir: 'dist/public',

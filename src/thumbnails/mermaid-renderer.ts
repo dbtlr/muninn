@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import type { Mermaid } from 'mermaid';
+import type { Mermaid, MermaidConfig } from 'mermaid';
 import type {
   Browser,
   BrowserContext,
@@ -25,9 +25,10 @@ import type { MermaidRenderer } from './types.js';
 //
 // The page holds Mermaid's single-file bundle and nothing else. Diagram text
 // enters only as an argument to Muninn's own evaluate call: Muninn never
-// inserts it as markup, and Mermaid parses it and sanitizes its labels under
-// `securityLevel: 'strict'`. The network isolation does not depend on Mermaid
-// being free of bugs; see mermaidLaunchOptions and MERMAID_CONTEXT_OPTIONS.
+// inserts it as markup. Mermaid parses it and draws its labels as SVG text,
+// and `securityLevel: 'strict'` limits its link URLs. The network isolation
+// does not depend on Mermaid being free of bugs; see mermaidLaunchOptions and
+// MERMAID_CONTEXT_OPTIONS.
 
 type MermaidRendererOptions = {
   executablePath?: string | undefined;
@@ -41,6 +42,10 @@ type MermaidRendererOptions = {
 // Each SVG is drawn with this id prefix plus its index; the id scopes the
 // SVG's own styles, so it must not collide with an id on the preview page.
 const DIAGRAM_ID_PREFIX = 'thumbnail-diagram-';
+
+// Previews draw diagrams in the reading view's dark theme (DIAGRAM_THEMES in
+// src/client/mermaid.ts), to match the dark preview page.
+const DIAGRAM_THEME: MermaidConfig['theme'] = 'dark';
 
 // The page the bundle runs in. The context's request filter answers this one
 // URL from memory and aborts every other request it sees, so nothing is
@@ -127,13 +132,13 @@ async function drawIn(
   await page.goto(PAGE_URL);
   await page.addScriptTag({ content: script });
   return page.evaluate(
-    async ({ prefix, diagrams }) => {
+    async ({ diagrams, prefix, theme }) => {
       // Set by the bundle above; the page holds nothing else.
       const mermaid: Mermaid | undefined = Reflect.get(globalThis, 'mermaid');
       if (typeof mermaid?.render !== 'function') {
         return null;
       }
-      mermaid.initialize({ securityLevel: 'strict', startOnLoad: false, theme: 'dark' });
+      mermaid.initialize({ securityLevel: 'strict', startOnLoad: false, theme });
       return Promise.all(
         diagrams.map(async (text, index) => {
           try {
@@ -144,7 +149,7 @@ async function drawIn(
         }),
       );
     },
-    { diagrams: [...texts], prefix: DIAGRAM_ID_PREFIX },
+    { diagrams: [...texts], prefix: DIAGRAM_ID_PREFIX, theme: DIAGRAM_THEME },
   );
 }
 

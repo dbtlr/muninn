@@ -198,7 +198,9 @@ describe.skipIf(chromiumPath === undefined)(
           ]);
 
           expect(flowchart).toMatch(/^<svg /u);
-          expect(flowchart).not.toMatch(/onerror/u);
+          // The markup in the label stays escaped text, never an element.
+          expect(flowchart).not.toMatch(/<img/u);
+          expect(flowchart).toContain('&lt;img src=x');
           expect(sequence).toMatch(/^<svg /u);
           expect(broken).toBeNull();
         } finally {
