@@ -6,8 +6,7 @@ import { ArtifactGallery } from './gallery.js';
 import { IndexHeader } from './index-header.js';
 import { ReadingDocument } from './reading-document.js';
 
-// A project link is a text action (DESIGN.md, Targets): a 42px target on
-// phones and 36px from `sm`, with the shared 2px focus ring.
+// Project links follow the shared target and focus rules in DESIGN.md.
 const TARGET_CLASSES = ['min-h-[42px]', 'sm:min-h-9'];
 const FOCUS_CLASSES = ['focus-visible:outline-2', 'focus-visible:outline-offset-2'];
 

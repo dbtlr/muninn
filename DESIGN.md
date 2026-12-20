@@ -136,8 +136,9 @@ Plain CSS in `styles.css` repeats `reading-wide` as `56.25rem`. Change both toge
 
 Every button, field, choice, and text action is at least a 36px target, and 42px on
 phones. That includes text actions in a table, such as Revoke, and a single link under a
-form, such as "Create another". The `Brand` mark is a link of 30px on phones and 34px
-from `sm`, as in the gallery header.
+form, such as "Create another". The same minimum heights apply to project links on
+gallery cards, in reading headers, and in the project menu, including "All projects".
+The `Brand` mark is a link of 30px on phones and 34px from `sm`, as in the gallery header.
 
 ## Components
 

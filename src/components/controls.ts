@@ -13,9 +13,7 @@ export const focusOutline =
 // The ring for links and frame controls: the same outline with 4px corners.
 export const focusRing = `rounded-sm ${focusOutline}`;
 
-// Every button, field, choice, and text action is a 42px target on phones
-// and 36px from `sm`. Links outside a form, such as a project link, use it
-// too.
+// Minimum height for controls and project links (DESIGN.md, Targets).
 export const tapTarget = 'min-h-[42px] sm:min-h-9';
 
 export const fieldLabel = 'block text-sm text-raven-body dark:text-raven-night-body';
