@@ -3,7 +3,8 @@
 ## Install dependencies
 
 Use Node.js 26 or later and pnpm 11. The [package manifest](../package.json) pins the
-pnpm version. Run commands from the repository root.
+pnpm version. If you use mise, [`mise.toml`](../mise.toml) selects Node.js 26 for this
+checkout. Run commands from the repository root.
 
 If you already have pnpm 11, skip to the dependency install. Otherwise, choose one setup method.
 

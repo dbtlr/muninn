@@ -1,0 +1,5 @@
+# The Node.js version for mise. Keep only [tools] here: mise loads a
+# tools-only file in a new checkout without `mise trust`, but refuses a file
+# that sets [settings] until you trust it.
+[tools]
+node = "26"
