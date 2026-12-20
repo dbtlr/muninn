@@ -92,6 +92,7 @@ Muninn loads no web fonts.
 | --- | --- | --- |
 | Card metadata, viewer metadata | 13px | 400 |
 | Labels, fine print, table text, text actions, segmented choices | 14px (`text-sm`) | 400 |
+| API key names below `sm` | 14px (`text-sm`) | 600 |
 | Card descriptions, header navigation | 15px | 400 |
 | Interface body, field text, sheet titles | 16px | 400, titles 600 |
 | Solid buttons | 16px | 600 |
@@ -124,7 +125,7 @@ Muninn loads no web fonts.
 
 | Name | Width | Effect |
 | --- | --- | --- |
-| `sm` | 640px | Two gallery columns; larger targets become 36px |
+| `sm` | 640px | The gallery has two columns, API keys use a table, and larger targets become 36px |
 | `gallery-row` | 881px | The gallery header becomes one row |
 | `reading-wide` | 900px | The contents move into a side column; reading type grows |
 | `lg` | 1024px | Three gallery columns |
@@ -172,6 +173,11 @@ add an option to that component.
 - **Table:** `text-sm`, with metadata-colored headers in weight 400 and a rule above each
   row. Columns have a 12px gap. Names wrap anywhere, a timestamp wraps only between its
   date and its time, and figures are tabular.
+  - Below `sm`, stack each API key's details so both timestamps and Revoke fit on screen.
+    Align Revoke with the first line of the name. Put Created and Last used on separate
+    lines with metadata-colored labels. Use the heading color for the name and calendar
+    date, and the body color for the time or Never. Show the full UTC timestamp with
+    a short month name, as in `Nov 24, 2026 09:12:36 UTC`.
 
 ## Interaction
 
@@ -196,6 +202,8 @@ add an option to that component.
 ## Check a page
 
 1. Look at the page in both schemes at 390, 720, and 1152px wide.
+   On the API keys page, also check both schemes at 320px. Keep Revoke and both
+   timestamps in view without horizontal scrolling.
 2. Move through it with the keyboard. Each control must show the focus ring.
 3. Turn off JavaScript and do the page's main task. On a secret view, check that the
    `<noscript>` notice explains why Reveal needs script.
