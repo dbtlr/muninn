@@ -8,7 +8,10 @@ preview shows only the chart title.
 
 Muninn converts Markdown to HTML when you publish it. It escapes raw HTML.
 Your browser highlights code and draws Mermaid diagrams. Give each fenced code block
-a language such as `sh` or `ts`. Use `mermaid` for a diagram.
+a language such as `sh` or `ts`. Use `mermaid` for a diagram. A diagram label accepts
+`<br>` and the tags for bold, italic, underline, strikethrough, subscript, and superscript.
+Mermaid can draw a link in a label as an http, https, or mailto link. Other HTML in a label
+shows as text.
 
 Muninn displays plain text with its original spacing and line breaks.
 
