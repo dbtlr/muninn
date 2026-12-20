@@ -27,16 +27,17 @@ export const field = `block w-full ${tapTarget} border border-raven-field bg-whi
 // its width, padding, and top margin.
 export const solidButton = `cursor-pointer border border-raven-link bg-raven-link font-semibold text-white hover:border-raven-ink hover:bg-raven-ink disabled:cursor-wait disabled:opacity-60 dark:border-raven-violet dark:bg-raven-violet dark:text-raven-night dark:hover:border-raven-title dark:hover:bg-raven-title ${focusOutline}`;
 
-// The look of a text action, without its layout. Each export below adds one
-// layout, so the variants cannot carry conflicting alignment classes.
+// The look of a text action, without its layout. `textAction` and
+// `cornerTextAction` each add one layout to it, so neither carries
+// conflicting alignment classes.
 const textActionLook = `cursor-pointer text-sm text-raven-link underline underline-offset-2 dark:text-raven-violet ${focusRing}`;
 
 // A secondary action set as an underlined link-colored word.
 export const textAction = `inline-flex ${tapTarget} items-center ${textActionLook}`;
 
-// A text action in a square target, with its word at the bottom right, so the
-// word sits on the baseline of a label beside it. The secret form's Show
-// toggle uses it.
+// A text action in a square target, with its word at the bottom right, 2px
+// above the baseline of a bottom-aligned label beside it. The secret form's
+// Show toggle uses it.
 export const cornerTextAction = `inline-flex ${tapTarget} min-w-[42px] items-end justify-end pb-0.5 sm:min-w-9 ${textActionLook}`;
 
 // An action that deletes something, such as Revoke.
