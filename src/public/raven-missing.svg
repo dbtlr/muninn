@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 220 168" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <style>
+    :root { --action: #493488; --soft: #e8e0fe; --shadow: #dfdce7; --lens: #fcfaf5; --glint: #8f76e6; }
+    @media (prefers-color-scheme: dark) {
+      :root { --action: #c5acff; --soft: #30274b; --shadow: #0b0912; --lens: #262237; --glint: #c5acff; }
+      .rim { filter: drop-shadow(1.4px 0 #9381be) drop-shadow(-1.4px 0 #9381be) drop-shadow(0 -1.4px #9381be) drop-shadow(0 1.4px #9381be); }
+    }
+  </style>
+  <ellipse cx="109" cy="148" rx="69" ry="7" fill="var(--shadow)" />
+  <path d="M133 48H176L196 68V142H133Z M176 48V68H196" fill="var(--soft)" stroke="var(--action)" stroke-dasharray="5 6" stroke-width="2.6" />
+  <g class="rim" transform="translate(0 44)">
+    <path d="M54 61L12 92L28 91L20 100L51 95L73 80Z" fill="#494087" stroke="#222039" stroke-width="3.4" />
+    <path d="M30 87L44 81" stroke="#d3bfff" stroke-width="2.5" />
+    <path d="M65 82L63 101H71M58 102L63 100M83 84L87 101H94M81 102L87 100" stroke="#222039" stroke-width="4" />
+    <path d="M34 76Q43 45 69 33L101 42Q109 79 86 91Q62 99 34 76" fill="#222039" />
+    <g transform="rotate(22 82 50)">
+      <path d="M59 47Q58 16 81 15Q102 13 105 36L106 56L90 67L66 67Z" fill="#222039" />
+      <path d="M70 24Q77 13 91 21L87 25Z" fill="#8f76e6" />
+      <path d="M100 34Q120 34 125 45L100 43L102 50L120 45" fill="#ffbd46" stroke="#222039" stroke-width="3" />
+      <circle cx="89" cy="34" r="6.8" fill="#fcfaf5" />
+      <circle cx="91" cy="35" r="4" fill="#222039" />
+      <circle cx="92" cy="33" r="1.3" fill="#fcfaf5" />
+    </g>
+    <path d="M34 71Q48 40 79 48Q91 71 49 83L32 85L39 77L27 79Z" fill="#494087" stroke="#222039" stroke-width="3.2" />
+    <path d="M41 66Q55 45 77 51L65 57L68 52Q55 56 41 66Z" fill="#8f76e6" />
+    <path d="M42 72Q59 71 67 60M50 77Q65 74 72 66" stroke="#d3bfff" stroke-width="2.6" />
+  </g>
+  <g class="rim" transform="translate(155 90) rotate(-30)">
+    <rect x="-5" y="19" width="10" height="39" rx="4" fill="#8f76e6" stroke="#222039" stroke-width="3.5" />
+    <circle r="23" fill="var(--lens)" stroke="#222039" stroke-width="5" />
+    <path d="M-13 2Q-12 -9 -3 -12M-10 9L-9 10" stroke="var(--glint)" stroke-width="4" />
+  </g>
+  <path d="M81 42L78 34M94 44L98 36M68 46L60 41" stroke="var(--action)" stroke-width="3" />
+</svg>

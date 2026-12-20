@@ -1025,6 +1025,9 @@ describe('the viewer', () => {
 
     for (const body of bodies) {
       expect(ravenInkIssues(body)).toEqual([]);
+      expect(body).toContain('Check the link or ask the sender for a new one.');
+      expect(body).toContain('>does-not-exist</code>');
+      expect(body).toContain('src="/assets/raven-missing.svg" alt=""');
       // A reader of /a/:id may have no session, so the mark links nowhere.
       expect(body).toMatch(
         /<p[^>]*>(?:(?!<\/p>)[\s\S])*src="\/assets\/app-icon\.svg"(?:(?!<\/p>)[\s\S])*>Muninn<\/span>/u,
