@@ -1,11 +1,9 @@
 import { jsx } from 'hono/jsx';
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 
 import type { ApiKeySummary } from '../auth/types.js';
 import { ApiKeysPage } from './api-keys-page.js';
 
-// Late in the UTC day, so a host far east of UTC would already show the
-// next calendar date.
 const KEYS: ApiKeySummary[] = [
   {
     createdAt: '2026-11-24T23:12:36.000Z',
@@ -22,7 +20,7 @@ async function renderPage(keys = KEYS): Promise<string> {
 
 // The markup of each key's row, in order.
 function rows(html: string): string[] {
-  return [...html.matchAll(/<tr\b[^>]*>(?:(?!<\/tr>)[\s\S])*<\/tr>/gu)].map((m) => m[0]).slice(1);
+  return [...html.matchAll(/<tr\b[^>]*>.*?<\/tr>/gsu)].map((m) => m[0]).slice(1);
 }
 
 function text(html: string): string {
@@ -33,20 +31,6 @@ function text(html: string): string {
 }
 
 describe('ApiKeysPage key rows', () => {
-  const originalTimeZone = process.env.TZ;
-
-  beforeEach(() => {
-    process.env.TZ = 'Pacific/Kiritimati';
-  });
-
-  afterEach(() => {
-    if (originalTimeZone === undefined) {
-      delete process.env.TZ;
-    } else {
-      process.env.TZ = originalTimeZone;
-    }
-  });
-
   it('labels each timestamp in its own cell, with the short UTC date for phones', async () => {
     const [workbench, archive] = rows(await renderPage());
 

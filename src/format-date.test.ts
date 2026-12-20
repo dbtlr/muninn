@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { formatTimeLeft, formatUtcDate } from './format-date.js';
 
@@ -28,18 +28,12 @@ describe('formatTimeLeft', () => {
 });
 
 describe('formatUtcDate', () => {
-  const originalTimeZone = process.env.TZ;
-
   afterEach(() => {
-    if (originalTimeZone === undefined) {
-      delete process.env.TZ;
-    } else {
-      process.env.TZ = originalTimeZone;
-    }
+    vi.unstubAllEnvs();
   });
 
   it('names the UTC calendar date with a short month, whatever the host time zone', () => {
-    process.env.TZ = 'Pacific/Kiritimati';
+    vi.stubEnv('TZ', 'Pacific/Kiritimati');
 
     expect(formatUtcDate('2026-11-24T23:12:36.000Z')).toBe('Nov 24, 2026');
     expect(formatUtcDate('2026-10-06T00:20:51.000Z')).toBe('Oct 6, 2026');
