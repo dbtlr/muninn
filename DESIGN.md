@@ -138,15 +138,16 @@ Every button, field, choice, and text action is at least a 36px target, and 42px
 phones. That includes text actions in a table, such as Revoke, and a single link under a
 form, such as "Create another". The same minimum heights apply to project links on
 gallery cards, in reading headers, and in the project menu, including "All projects".
-The `Brand` mark is a link of 30px on phones and 34px from `sm`, as in the gallery header.
+The full `Brand` mark is a link of 30px on phones and 34px from `sm`, as in the gallery
+header. The icon-only `Brand` link in the viewer has the standard 42px and 36px target.
 
 ## Components
 
 Use the existing component before you write new markup. When a design differs slightly,
 add an option to that component.
 
-- **`Brand`:** the Muninn mark, in one of three forms. Each form has the accessible name
-  "Muninn".
+- **`Brand`:** the Muninn mark, in one of three forms. Assistive technology reads each form
+  as "Muninn".
   - The app icon beside the wordmark. Use `element="a"` on the owner's pages, to link home.
     Use `element="p"` on a page that a reader without a session can open, such as a secret
     link or not found.
