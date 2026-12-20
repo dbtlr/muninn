@@ -125,7 +125,7 @@ Muninn loads no web fonts.
 
 | Name | Width | Effect |
 | --- | --- | --- |
-| `sm` | 640px | Two gallery columns; larger targets become 36px |
+| `sm` | 640px | The gallery has two columns, API keys use a table, and larger targets become 36px |
 | `gallery-row` | 881px | The gallery header becomes one row |
 | `reading-wide` | 900px | The contents move into a side column; reading type grows |
 | `lg` | 1024px | Three gallery columns |
@@ -202,6 +202,8 @@ add an option to that component.
 ## Check a page
 
 1. Look at the page in both schemes at 390, 720, and 1152px wide.
+   On the API keys page, also check both schemes at 320px. Keep Revoke and both
+   timestamps in view without horizontal scrolling.
 2. Move through it with the keyboard. Each control must show the focus ring.
 3. Turn off JavaScript and do the page's main task. On a secret view, check that the
    `<noscript>` notice explains why Reveal needs script.
