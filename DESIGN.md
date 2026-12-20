@@ -145,9 +145,15 @@ The `Brand` mark is a link of 30px on phones and 34px from `sm`, as in the galle
 Use the existing component before you write new markup. When a design differs slightly,
 add an option to that component.
 
-- **`Brand`:** the app icon beside the wordmark. Use `element="a"` on the owner's pages, to
-  link home. Use `element="p"` on a page that a reader without a session can open, such as a
-  secret link or not found. Use `element="h1"` on the login page.
+- **`Brand`:** the Muninn mark, in one of three forms. Each form has the accessible name
+  "Muninn".
+  - The app icon beside the wordmark. Use `element="a"` on the owner's pages, to link home.
+    Use `element="p"` on a page that a reader without a session can open, such as a secret
+    link or not found.
+  - The app icon alone, at 24px, with `element="a"` and `iconOnly`. It is the viewer's first
+    breadcrumb, and the viewer sizes its target.
+  - The wordmark alone, 30px high, with `element="h1"`. It is the login page's heading and
+    sits under the page's illustration, which takes the icon's place.
 - **`IndexHeader`:** the gallery's header. The current filter is violet and underlined.
   Account actions sit after a divider.
 - **Gallery card:** a 16∶10 thumbnail in a frame well at 86% opacity, which comes to full
