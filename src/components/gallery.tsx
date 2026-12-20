@@ -10,11 +10,9 @@ export function projectHref(project: string): string {
   return `/p/${encodeURIComponent(project)}`;
 }
 
-// The project in an artifact's metadata row, on a gallery card and a reading
-// page. It is a full target, with its text centered in it. The negative
-// margins let the target reach into the space above and below the row, so
-// the row keeps its height and never covers the link above it.
-export const projectLink = `inline-flex ${tapTarget} -my-1.5 items-center font-semibold text-raven-link hover:underline dark:text-raven-violet ${focusRing}`;
+// Reuse the space around the metadata row for the tap target. Keep the
+// same padding inside it when a long project name wraps onto more lines.
+export const projectLink = `inline-flex ${tapTarget} -my-1 items-center py-1 font-semibold wrap-anywhere text-raven-link hover:underline dark:text-raven-violet ${focusRing}`;
 
 // Every card opens the in-app viewer. The draft's own link, /a/:id, stays
 // the address that identifies it; the viewer offers it as Open original.
@@ -58,7 +56,7 @@ export const ArtifactGallery: FC<GalleryProps> = ({ artifacts, emptyMessage }) =
               {artifact.title}
             </span>
           </a>
-          <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[13px] text-raven-meta dark:text-raven-night-meta">
+          <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-2 text-[13px] text-raven-meta dark:text-raven-night-meta">
             <a href={projectHref(artifact.project)} class={projectLink}>
               {artifact.project}
             </a>

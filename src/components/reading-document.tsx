@@ -35,7 +35,7 @@ const DocumentHeader: FC<Pick<ReadingDocumentProps, 'artifact'>> = ({ artifact }
     <h1 class="text-[27px] leading-tight font-semibold tracking-[-.5px] text-balance wrap-anywhere text-raven-ink reading-wide:text-[34px] reading-wide:tracking-[-.6px] dark:text-raven-title">
       {artifact.title}
     </h1>
-    <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px] text-raven-meta tabular-nums dark:text-raven-night-meta">
+    <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-2 text-[13px] text-raven-meta tabular-nums dark:text-raven-night-meta">
       <a href={projectHref(artifact.project)} class={projectLink}>
         {artifact.project}
       </a>
