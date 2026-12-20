@@ -92,6 +92,7 @@ Muninn loads no web fonts.
 | --- | --- | --- |
 | Card metadata, viewer metadata | 13px | 400 |
 | Labels, fine print, table text, text actions, segmented choices | 14px (`text-sm`) | 400 |
+| API key names below `sm` | 14px (`text-sm`) | 600 |
 | Card descriptions, header navigation | 15px | 400 |
 | Interface body, field text, sheet titles | 16px | 400, titles 600 |
 | Solid buttons | 16px | 600 |
@@ -172,6 +173,11 @@ add an option to that component.
 - **Table:** `text-sm`, with metadata-colored headers in weight 400 and a rule above each
   row. Columns have a 12px gap. Names wrap anywhere, a timestamp wraps only between its
   date and its time, and figures are tabular.
+  - Below `sm`, stack each API key's details so both timestamps and Revoke fit on screen.
+    Align Revoke with the first line of the name. Put Created and Last used on separate
+    lines with metadata-colored labels. Use the heading color for the name and calendar
+    date, and the body color for the time or Never. Show the full UTC timestamp with
+    a short month name, as in `Nov 24, 2026 09:12:36 UTC`.
 
 ## Interaction
 
