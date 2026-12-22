@@ -256,7 +256,10 @@ function fakeBrowserRendering() {
     return connection.browser;
   };
   const api = {
-    acquire: vi.fn(async (_binding: unknown, _options: unknown) => acquireSession()),
+    acquire: vi.fn(
+      async (_binding: unknown, _options: Parameters<BrowserRenderingApi['acquire']>[1]) =>
+        acquireSession(),
+    ),
     connect: vi.fn(async (_binding: unknown, sessionId: string) => connectSession(sessionId)),
     // Never to be called: another Worker on the account may have launched
     // these without guardrails.
@@ -351,7 +354,7 @@ describe('createBrowserRenderingRenderer', () => {
     expect(api.acquire).toHaveBeenCalledTimes(1);
     expect(api.acquire).toHaveBeenCalledWith(BINDING, {
       guardrails: { allowedDomains: ['muninn.example.com'] },
-      keep_alive: 10_000,
+      keep_alive: 30_000,
     });
   });
 
@@ -736,7 +739,7 @@ describe('createBrowserRenderingRenderer', () => {
     const memory = emptyMemory();
     const slow = renderer(api, memory, DEADLINE_MS);
     await slow.render(HTML_TARGET);
-    // Another renderer in the isolate launched a newer session since.
+    // The shared test memory now names a newer session.
     memory.id = 'launched-newer';
     sessionNamed('launched-1').behaviour = 'hangs';
 
@@ -748,13 +751,17 @@ describe('createBrowserRenderingRenderer', () => {
     expect(connectionAt(0).closes()).toBe(1);
   });
 
-  it('gives a render 15 seconds by default', async () => {
+  it('reaches the 15 second render deadline before the browser goes idle', async () => {
     vi.useFakeTimers();
-    const { api, sessionNamed } = fakeBrowserRendering();
+    const { api, sessionNamed, connectionAt } = fakeBrowserRendering();
     const slow = renderer(api);
     await slow.render(HTML_TARGET);
     sessionNamed('launched-1').behaviour = 'hangs';
 
+    // No browser commands while the page load stalls. Simulate the service
+    // dropping the connection after the idle timeout requested at launch.
+    const idle = api.acquire.mock.calls[0]?.[1].keep_alive;
+    setTimeout(connectionAt(0).drop, idle);
     const rendering = slow.render(HTML_TARGET);
     const failure = rejectionOf(rendering);
     const settled = settledFlag(rendering);
@@ -762,6 +769,7 @@ describe('createBrowserRenderingRenderer', () => {
     expect(settled()).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
 
+    await expect(failure).resolves.not.toBeInstanceOf(RenderUnavailableError);
     await expect(failure).resolves.toHaveProperty(
       'message',
       expect.stringMatching(/15000 ms deadline/u),

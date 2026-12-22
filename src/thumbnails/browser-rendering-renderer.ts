@@ -45,9 +45,10 @@ import type { ThumbnailRenderer, ThumbnailTarget } from './types.js';
 // deadlines do not trigger queue retries. A disconnect before the deadline
 // takes precedence even if the pending page load never settles.
 
-// If the connection drops before we can end the session, use the shortest
-// idle timeout supported by Browser Rendering.
-const KEEP_ALIVE_MS = 10_000;
+// A slow page can go quiet for the full 15 s render deadline. Keep the
+// idle timeout longer so that a stalled page gets per-file backoff before
+// Browser Rendering can drop the connection. Batch cleanup ends it sooner.
+const KEEP_ALIVE_MS = 30_000;
 
 // Bound each acquire and connect. A stalled reconnect falls back to a
 // fresh session. An acquired session that never connects expires on its own.
@@ -101,7 +102,7 @@ type RendererOptions = {
   // URL under this address, so its host is the one the guardrails admit.
   publicBaseUrl: string;
   report: (message: string) => void;
-  // Where the launched session is remembered; the isolate's by default.
+  // Session memory is private to this renderer by default.
   session?: SessionMemory;
   timeoutMs?: number;
 };
