@@ -2,6 +2,7 @@ import type { ListableR2Bucket } from './r2-bucket.js';
 import { isSafeId } from './safe-id.js';
 
 const PREFIX = 'thumb-failures/';
+const BROWSER_QUOTA = 'thumb-browser-quota';
 const HOUR_MS = 60 * 60 * 1000;
 const MAX_WAIT_MS = 24 * HOUR_MS;
 
@@ -44,6 +45,19 @@ export class R2PreviewFailureStore {
   constructor(bucket: ListableR2Bucket, now: () => Date = () => new Date()) {
     this.bucket = bucket;
     this.now = now;
+  }
+
+  // A single marker covers all files and Worker invocations. Compare UTC
+  // dates so a late write at midnight cannot extend yesterday's pause.
+  async pauseBrowser(at: Date): Promise<void> {
+    await this.bucket.put(BROWSER_QUOTA, new Uint8Array(), {
+      customMetadata: { day: at.toISOString().slice(0, 10) },
+    });
+  }
+
+  async isBrowserPaused(): Promise<boolean> {
+    const marker = await this.bucket.head(BROWSER_QUOTA);
+    return marker?.customMetadata?.day === this.now().toISOString().slice(0, 10);
   }
 
   async clear(id: string): Promise<void> {

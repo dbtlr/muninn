@@ -125,7 +125,8 @@ deadline. The [separate browser](architecture.md#preview-isolation) runs only
 the Mermaid bundle. It has no network access.
 
 The [Cloudflare Worker](cloudflare.md#check-gallery-previews) queues new uploads and
-scans for missing and outdated previews every 10 minutes. Browser Rendering captures each page
+scans for missing and outdated previews every 10 minutes, except during a
+[daily browser quota pause](cloudflare.md#check-gallery-previews). Browser Rendering captures each page
 without running the separate Mermaid renderer. Markdown previews show diagram source.
 
 ### Refresh previews after a look change

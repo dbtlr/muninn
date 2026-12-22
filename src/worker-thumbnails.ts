@@ -1,5 +1,6 @@
 import { isSafeId } from './data/safe-id.js';
 import {
+  BrowserQuotaError,
   createBrowserRenderingRenderer,
   RenderUnavailableError,
 } from './thumbnails/browser-rendering-renderer.js';
@@ -77,6 +78,14 @@ export async function renderBatch(
   env: WorkerEnv,
   services: WorkerServices,
 ): Promise<void> {
+  // The scheduled scan recovers these files after the UTC reset. Acknowledge
+  // queued copies without starting Playwright or spending more queue reads.
+  if (await services.previewFailures.isBrowserPaused()) {
+    for (const message of batch.messages) {
+      message.ack();
+    }
+    return;
+  }
   const { acquire, connect } = await import('@cloudflare/playwright');
   const renderer = createBrowserRenderingRenderer({
     api: { acquire, connect },
@@ -85,16 +94,29 @@ export async function renderBatch(
     report: () => console.warn('Browser Rendering could not reconnect. Opening a new session.'),
   });
   try {
+    let paused = false;
     for (const message of batch.messages) {
       const id = message.body;
-      if (typeof id === 'string' && isSafeId(id)) {
-        try {
-          // oxlint-disable-next-line no-await-in-loop -- one page at a time on this browser
-          await renderOne(id, services, renderer);
-        } catch {
+      if (paused || typeof id !== 'string' || !isSafeId(id)) {
+        message.ack();
+        continue;
+      }
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one page at a time on this browser
+        await renderOne(id, services, renderer);
+      } catch (error) {
+        if (!(error instanceof BrowserQuotaError)) {
           console.warn(`Preview unavailable for ${id}. Retrying.`);
           message.retry();
           continue;
+        }
+        paused = true;
+        console.warn('Daily browser time exhausted. Deferring previews until midnight UTC.');
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- persist once before acknowledging the batch
+          await services.previewFailures.pauseBrowser(error.attemptedAt);
+        } catch {
+          console.error('Could not save the browser pause. The next batch will try again.');
         }
       }
       message.ack();
@@ -113,6 +135,9 @@ export async function backfillPreviews(
   services: WorkerServices,
   queue: WorkerEnv['MUNINN_THUMBNAILS'],
 ): Promise<void> {
+  if (await services.previewFailures.isBrowserPaused()) {
+    return;
+  }
   const artifacts = await services.artifacts.listArtifacts();
   const outdated = await services.thumbnails.outdated(
     new Map(

@@ -39,15 +39,15 @@ import type { ThumbnailRenderer, ThumbnailTarget } from './types.js';
 // Queue concurrency is one so cold batches do not compete for the launch
 // quota. Reuse only a session we acquired with guardrails for this host.
 // The account session list may include browsers acquired without guardrails.
-// A new invocation reconnects by ID, never through a previous socket.
+// Reconnect only within the same batch. End the session when the batch finishes.
 //
-// A refusal or lost session is retryable. Ordinary page failures and missed
+// Temporary refusals and lost sessions retry. Ordinary page failures and missed
 // deadlines do not trigger queue retries. A disconnect before the deadline
 // takes precedence even if the pending page load never settles.
 
-// How long Browser Rendering keeps an idle session (10 s to 10 min): long
-// enough for the next upload in a burst to reuse it.
-const KEEP_ALIVE_MS = 120_000;
+// If the connection drops before we can end the session, use the shortest
+// idle timeout supported by Browser Rendering.
+const KEEP_ALIVE_MS = 10_000;
 
 // Bound each acquire and connect. A stalled reconnect falls back to a
 // fresh session. An acquired session that never connects expires on its own.
@@ -86,17 +86,13 @@ export type BrowserRenderingApi = {
   ) => Promise<{ sessionId: string }>;
 };
 
-// The session this isolate's renderers last acquired: the host, ID, and how many
+// The session this batch last acquired: the host, ID, and how many
 // renders in a row have passed their deadline on it.
 export type SessionMemory = {
   hostname: string | undefined;
   id: string | undefined;
   misses: number;
 };
-
-// Module state, shared by every renderer in the isolate. It holds no
-// connection: workerd lets no invocation use another's I/O.
-const isolateSession: SessionMemory = { hostname: undefined, id: undefined, misses: 0 };
 
 type RendererOptions = {
   api: BrowserRenderingApi;
@@ -110,12 +106,23 @@ type RendererOptions = {
   timeoutMs?: number;
 };
 
-// A render that could not run because Browser Rendering refused a launch or
-// lost the session. Retryable, unlike a render that resolves null.
+// A render that could not run because the service refused a launch or lost
+// the session. The consumer distinguishes daily exhaustion from short outages.
 export class RenderUnavailableError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'RenderUnavailableError';
+  }
+}
+
+// Cloudflare rejects all launches until the next UTC day.
+export class BrowserQuotaError extends RenderUnavailableError {
+  readonly attemptedAt: Date;
+
+  constructor(cause: unknown, attemptedAt: Date) {
+    super('Daily browser time exhausted', { cause });
+    this.name = 'BrowserQuotaError';
+    this.attemptedAt = attemptedAt;
   }
 }
 
@@ -199,18 +206,14 @@ export async function endSession(browser: RenderingBrowser): Promise<void> {
   await disconnect(browser);
 }
 
-// Renders on one Browser Rendering session at a time: the one `session`
-// remembers when it can be reconnected, or a new one launched with the
-// guardrails. The Worker builds a renderer for each invocation; only the
-// hostname, session ID and miss count outlive it. Three renders in a row that pass
-// their deadline on a session retire it, as on Node, since a stuck remote
-// browser would otherwise be reconnected for good.
+// Reuse a guarded session within one batch. Three consecutive missed
+// deadlines retire a stuck browser even if its connection is still open.
 export function createBrowserRenderingRenderer({
   api,
   binding,
   publicBaseUrl,
   report,
-  session = isolateSession,
+  session = { hostname: undefined, id: undefined, misses: 0 },
   timeoutMs = 15_000,
 }: RendererOptions): ThumbnailRenderer {
   const retirements: Promise<void>[] = [];
@@ -228,10 +231,10 @@ export function createBrowserRenderingRenderer({
   }
 
   async function launch(): Promise<RenderingBrowser> {
+    const attemptedAt = new Date();
     let launched: RenderingBrowser;
     try {
-      // launch() couples browser.close() to session termination. A connection
-      // opened separately lets the next invocation reuse the guarded session.
+      // Separate acquisition allows reconnecting if the socket drops mid-batch.
       const { sessionId } = await within(
         api.acquire(binding, { guardrails, keep_alive: KEEP_ALIVE_MS }),
         ACQUIRE_TIMEOUT_MS,
@@ -239,6 +242,11 @@ export function createBrowserRenderingRenderer({
       );
       launched = await connectedInTime(api.connect(binding, sessionId), 'Connecting');
     } catch (error) {
+      // The SDK embeds the HTTP status and response body in the error message.
+      // Other 429s (launch rate or concurrency) should still retry promptly.
+      if (/code: 429: message: .*browser time limit exceeded for today/iu.test(describe(error))) {
+        throw new BrowserQuotaError(error, attemptedAt);
+      }
       throw new RenderUnavailableError(`Browser Rendering refused a launch: ${describe(error)}`, {
         cause: error,
       });
@@ -287,15 +295,19 @@ export function createBrowserRenderingRenderer({
     }
   }
 
+  function clearSession(): void {
+    session.hostname = undefined;
+    session.id = undefined;
+    session.misses = 0;
+  }
+
   // Ends a session that stopped answering, so the next render reconnects to
   // the remembered session or launches anew. The memory is cleared only
   // when it still names this session, never a newer one.
   function retire(pending: Promise<Connection>, browser: RenderingBrowser): void {
     forget(pending);
     if (session.id === browser.sessionId()) {
-      session.hostname = undefined;
-      session.id = undefined;
-      session.misses = 0;
+      clearSession();
     }
     retirements.push(ignoreFailure(endSession(browser)));
   }
@@ -359,14 +371,14 @@ export function createBrowserRenderingRenderer({
     }
   }
 
-  // Lets go of the connection but not the session, which the next
-  // invocation reconnects while Browser Rendering keeps it alive.
+  // Disconnecting alone leaves Cloudflare billing for an idle browser.
   return {
     close: async () => {
       const pending = opening;
       opening = undefined;
+      clearSession();
       if (pending !== undefined) {
-        await ignoreFailure(pending.then(({ browser }) => disconnect(browser)));
+        await ignoreFailure(pending.then(({ browser }) => endSession(browser)));
       }
       await Promise.all(retirements);
     },

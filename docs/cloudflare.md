@@ -80,8 +80,15 @@ its own preview. For an existing library, allow time for the next scheduled scan
 and the queue backlog. You do not need to republish existing files.
 
 The queue carries only artifact IDs. The consumer renders one file at a time,
-reuses a browser session across a batch, and saves JPEGs in R2. If the browser
-service is unavailable, the queue retries the affected message up to three times.
+reuses a browser session within a batch, and saves JPEGs in R2.
+It ends the session after the batch to limit idle browser time.
+If the browser service is temporarily unavailable, the queue retries the affected message up to three times.
+
+When Cloudflare reports that the [daily browser time limit](https://developers.cloudflare.com/browser-run/limits/)
+is exhausted, the Worker records the UTC date in R2 under `thumb-browser-quota`.
+Until midnight UTC, uploads still succeed, but uploads and scans skip preview sends.
+The consumer acknowledges queued copies without launching a browser.
+The first scheduled scan after reset picks up eligible previews, including files published during the pause.
 
 The scheduled scan checks for missing and [outdated](rendering.md#refresh-previews-after-a-look-change) JPEGs every 10 minutes,
 independently of queue retries.
@@ -90,7 +97,7 @@ The wait is one hour after the first failure. It doubles after each failure, up 
 During the wait, the scan skips the file and the consumer does not open a page for queued copies.
 The Worker records each wait as an R2 object under `thumb-failures/<id>`.
 A stored preview or the removal of the file deletes the record.
-An unavailable browser service does not start a wait. The queue retries those messages instead.
+Browser service failures do not start a per-file wait.
 See [Troubleshooting](troubleshooting.md#an-image-or-preview-is-missing) if placeholders persist.
 
 ## Test locally
