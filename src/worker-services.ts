@@ -128,7 +128,9 @@ export function createWorkerServices(env: WorkerEnv): WorkerServices {
       // The artifact is already committed. A failed send can be recovered
       // by the scheduled backfill without making the agent publish twice.
       try {
-        await env.MUNINN_THUMBNAILS.send(id);
+        if (!(await previewFailures.isBrowserPaused())) {
+          await env.MUNINN_THUMBNAILS.send(id);
+        }
       } catch {
         console.error(`Could not queue preview for ${id}. The backfill will retry.`);
       }

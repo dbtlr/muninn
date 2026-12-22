@@ -15,6 +15,7 @@ import { mcpCall, toolResponseSchema } from './mcp/http.test-support.js';
 import { ownerToAgentContract } from './secrets/owner-to-agent.test-support.js';
 import { createSecretService } from './secrets/service.js';
 import {
+  BrowserQuotaError,
   createBrowserRenderingRenderer,
   RenderUnavailableError,
 } from './thumbnails/browser-rendering-renderer.js';
@@ -656,6 +657,60 @@ describe('Worker gallery previews', () => {
     await expect(
       Promise.all(messages.map((m) => previewFailures.isWaiting(m.body))),
     ).resolves.toEqual([false, true, true, false]);
+  });
+
+  it('pauses all preview work on daily exhaustion and catches up after midnight UTC', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-22T23:30:00Z'));
+      const queue = queueBinding();
+      const testEnv = workerEnv({ MUNINN_THUMBNAILS: queue });
+      const ready = await publishImage(testEnv);
+      const pending = await publishImage(testEnv);
+      const other = await publishImage(testEnv);
+      const fake = mockRenderer();
+      fake.render
+        .mockResolvedValueOnce(Uint8Array.of(42))
+        .mockRejectedValueOnce(new BrowserQuotaError(new Error('daily limit'), new Date()));
+      const messages = [ready.id, pending.id, pending.id, other.id].map(message);
+      await worker.queue({ messages }, testEnv);
+      expect(fake.render).toHaveBeenCalledTimes(2);
+      expect(fake.close).toHaveBeenCalledOnce();
+      for (const m of messages) {
+        expect(m.ack).toHaveBeenCalledOnce();
+        expect(m.retry).not.toHaveBeenCalled();
+      }
+
+      queue.send.mockClear();
+      const uploaded = await publishImage(testEnv);
+      expect(queue.send).not.toHaveBeenCalled();
+      const duplicate = message(other.id);
+      const launches = vi.mocked(createBrowserRenderingRenderer).mock.calls.length;
+      await worker.queue({ messages: [duplicate] }, testEnv);
+      expect(duplicate.ack).toHaveBeenCalledOnce();
+      expect(duplicate.retry).not.toHaveBeenCalled();
+      expect(createBrowserRenderingRenderer).toHaveBeenCalledTimes(launches);
+      const scan = () =>
+        worker.scheduled(createScheduledController(), testEnv, createExecutionContext());
+      await scan();
+      vi.setSystemTime(new Date('2026-12-22T23:59:59Z'));
+      await scan();
+      expect(queue.sendBatch).not.toHaveBeenCalled();
+
+      vi.setSystemTime(new Date('2026-12-23T00:00:00Z'));
+      await scan();
+      const ids = queue.sendBatch.mock.calls.flatMap(([batch]) => batch.map((m) => m.body));
+      expect(ids.toSorted()).toEqual([pending.id, other.id, uploaded.id].toSorted());
+      const recovered = mockRenderer();
+      recovered.render.mockResolvedValue(Uint8Array.of(42));
+      await worker.queue({ messages: ids.map(message) }, testEnv);
+      expect(recovered.render).toHaveBeenCalledTimes(3);
+      queue.sendBatch.mockClear();
+      await scan();
+      expect(queue.sendBatch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders a file that keeps failing once across scheduled scans while it waits', async () => {

@@ -256,7 +256,10 @@ function fakeBrowserRendering() {
     return connection.browser;
   };
   const api = {
-    acquire: vi.fn(async (_binding: unknown, _options: unknown) => acquireSession()),
+    acquire: vi.fn(
+      async (_binding: unknown, _options: Parameters<BrowserRenderingApi['acquire']>[1]) =>
+        acquireSession(),
+    ),
     connect: vi.fn(async (_binding: unknown, sessionId: string) => connectSession(sessionId)),
     // Never to be called: another Worker on the account may have launched
     // these without guardrails.
@@ -351,24 +354,26 @@ describe('createBrowserRenderingRenderer', () => {
     expect(api.acquire).toHaveBeenCalledTimes(1);
     expect(api.acquire).toHaveBeenCalledWith(BINDING, {
       guardrails: { allowedDomains: ['muninn.example.com'] },
-      keep_alive: 120_000,
+      keep_alive: 30_000,
     });
   });
 
-  it('reuses its session across renders and across renderers that share the memory', async () => {
-    const { api } = fakeBrowserRendering();
+  it('shares a browser within a batch and ends it before the next batch', async () => {
+    const { api, sessionNamed } = fakeBrowserRendering();
     const memory = emptyMemory();
     const first = renderer(api, memory);
 
     await expect(first.render(HTML_TARGET)).resolves.toEqual(JPEG);
     await expect(first.render(HTML_TARGET)).resolves.toEqual(JPEG);
     await first.close();
+    expect(api.acquire).toHaveBeenCalledTimes(1);
+    expect(sessionNamed('launched-1').ended).toBe(true);
     // A later Worker invocation builds a new renderer.
     await expect(renderer(api, memory).render(HTML_TARGET)).resolves.toEqual(JPEG);
 
-    expect(api.acquire).toHaveBeenCalledTimes(1);
+    expect(api.acquire).toHaveBeenCalledTimes(2);
     expect(api.connect).toHaveBeenCalledTimes(2);
-    expect(api.connect).toHaveBeenCalledWith(BINDING, 'launched-1');
+    expect(api.connect).toHaveBeenLastCalledWith(BINDING, 'launched-2');
   });
 
   it('acquires fresh guardrails when the public hostname changes', async () => {
@@ -393,7 +398,7 @@ describe('createBrowserRenderingRenderer', () => {
     expect(api.connect).toHaveBeenLastCalledWith(BINDING, 'launched-2');
   });
 
-  it('lets go of its connection on close and reconnects on the next render', async () => {
+  it('closes the connection and launches afresh on the next render', async () => {
     const { api, connectionAt } = fakeBrowserRendering();
     const closing = renderer(api);
     await closing.render(HTML_TARGET);
@@ -402,9 +407,9 @@ describe('createBrowserRenderingRenderer', () => {
     expect(connectionAt(0).browser.isConnected()).toBe(false);
     await expect(closing.render(HTML_TARGET)).resolves.toEqual(JPEG);
 
-    expect(api.acquire).toHaveBeenCalledTimes(1);
+    expect(api.acquire).toHaveBeenCalledTimes(2);
     expect(api.connect).toHaveBeenCalledTimes(2);
-    expect(api.connect).toHaveBeenCalledWith(BINDING, 'launched-1');
+    expect(api.connect).toHaveBeenLastCalledWith(BINDING, 'launched-2');
   });
 
   it('launches its own session rather than use any other on the account', async () => {
@@ -428,6 +433,19 @@ describe('createBrowserRenderingRenderer', () => {
     expect(memory.id).toBe('launched-1');
   });
 
+  it('distinguishes daily browser exhaustion from a temporary launch refusal', async () => {
+    const { api } = fakeBrowserRendering();
+    api.acquire.mockRejectedValueOnce(
+      new Error(
+        'Unable to create new browser: code: 429: message: Browser time limit exceeded for today',
+      ),
+    );
+    await expect(renderer(api).render(HTML_TARGET)).rejects.toHaveProperty(
+      'name',
+      'BrowserQuotaError',
+    );
+  });
+
   it('rejects with RenderUnavailableError when the launch is refused', async () => {
     const { api } = fakeBrowserRendering();
     api.acquire.mockRejectedValueOnce(
@@ -435,8 +453,9 @@ describe('createBrowserRenderingRenderer', () => {
     );
     const refused = renderer(api);
 
-    await expect(rejectionOf(refused.render(HTML_TARGET))).resolves.toBeInstanceOf(
-      RenderUnavailableError,
+    await expect(refused.render(HTML_TARGET)).rejects.toHaveProperty(
+      'name',
+      'RenderUnavailableError',
     );
     // The refusal is not remembered: the next render launches again.
     await expect(refused.render(HTML_TARGET)).resolves.toEqual(JPEG);
@@ -540,8 +559,7 @@ describe('createBrowserRenderingRenderer', () => {
     await losing.render(HTML_TARGET);
     const launched = sessionNamed('launched-1');
     launched.behaviour = 'disconnects';
-    // The replacement's reconnect settles after the earlier render has
-    // lost its connection; the session then draws again.
+    // The replacement connects after the earlier render loses its connection.
     api.connect.mockImplementationOnce(async (_binding, sessionId) => {
       await tick();
       launched.behaviour = 'draws';
@@ -612,20 +630,17 @@ describe('createBrowserRenderingRenderer', () => {
     expect(connectionAt(0).listeners()).toBe(0);
   });
 
-  it('retires a session after three renders in a row pass their deadline, across renderers', async () => {
+  it('retires a session after three renders in a row pass their deadline in a batch', async () => {
     const { api, sessionNamed } = fakeBrowserRendering();
     const memory = emptyMemory();
     const first = renderer(api, memory, DEADLINE_MS);
     await first.render(HTML_TARGET);
     sessionNamed('launched-1').behaviour = 'hangs';
     await expect(first.render(HTML_TARGET)).rejects.toThrow(/deadline/u);
-    await first.close();
-    // A later invocation reconnects, and the misses so far still count.
-    const second = renderer(api, memory, DEADLINE_MS);
-    await expect(second.render(HTML_TARGET)).rejects.toThrow(/deadline/u);
+    await expect(first.render(HTML_TARGET)).rejects.toThrow(/deadline/u);
     expect(memory.id).toBe('launched-1');
 
-    const third = await rejectionOf(second.render(HTML_TARGET));
+    const third = await rejectionOf(first.render(HTML_TARGET));
 
     expect(third).not.toBeInstanceOf(RenderUnavailableError);
     expect(third).toHaveProperty('message', expect.stringMatching(/deadline/u));
@@ -634,7 +649,7 @@ describe('createBrowserRenderingRenderer', () => {
     // session itself is ended too.
     await tick();
     expect(sessionNamed('launched-1').ended).toBe(true);
-    await expect(second.render(HTML_TARGET)).resolves.toEqual(JPEG);
+    await expect(first.render(HTML_TARGET)).resolves.toEqual(JPEG);
     expect(api.acquire).toHaveBeenCalledTimes(2);
     expect(memory.id).toBe('launched-2');
   });
@@ -724,7 +739,7 @@ describe('createBrowserRenderingRenderer', () => {
     const memory = emptyMemory();
     const slow = renderer(api, memory, DEADLINE_MS);
     await slow.render(HTML_TARGET);
-    // Another renderer in the isolate launched a newer session since.
+    // The shared test memory now names a newer session.
     memory.id = 'launched-newer';
     sessionNamed('launched-1').behaviour = 'hangs';
 
@@ -736,13 +751,17 @@ describe('createBrowserRenderingRenderer', () => {
     expect(connectionAt(0).closes()).toBe(1);
   });
 
-  it('gives a render 15 seconds by default', async () => {
+  it('reaches the 15 second render deadline before the browser goes idle', async () => {
     vi.useFakeTimers();
-    const { api, sessionNamed } = fakeBrowserRendering();
+    const { api, sessionNamed, connectionAt } = fakeBrowserRendering();
     const slow = renderer(api);
     await slow.render(HTML_TARGET);
     sessionNamed('launched-1').behaviour = 'hangs';
 
+    // No browser commands while the page load stalls. Simulate the service
+    // dropping the connection after the idle timeout requested at launch.
+    const idle = api.acquire.mock.calls[0]?.[1].keep_alive;
+    setTimeout(connectionAt(0).drop, idle);
     const rendering = slow.render(HTML_TARGET);
     const failure = rejectionOf(rendering);
     const settled = settledFlag(rendering);
@@ -750,6 +769,7 @@ describe('createBrowserRenderingRenderer', () => {
     expect(settled()).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
 
+    await expect(failure).resolves.not.toBeInstanceOf(RenderUnavailableError);
     await expect(failure).resolves.toHaveProperty(
       'message',
       expect.stringMatching(/15000 ms deadline/u),
